@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Cabinet builder · 2019–2024 Parliament</title>
+<link rel="preconnect" href="https://members-api.parliament.uk">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500&display=swap">
+<style>
+:root{--bg:#000;--panel:#0d0d0d;--line:#2b2b2b;--ink:#ececec;--mute:#9a9a9a;--gold:#d4ae52;--sel:#d4ae52;--s:104px;--m:76px}
+:root[data-theme="light"]{--bg:#f2f1ec;--panel:#fff;--line:#d3d2c8;--ink:#17231d;--mute:#5f6e66;--gold:#8a6a1c;--sel:#8a6a1c}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 14px/1.4 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+button,select,input{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font:600 26px 'Barlow Condensed',sans-serif;margin:0 auto 0 0}
+.btn{background:transparent;border:1px solid var(--line);border-radius:20px;padding:6px 14px;cursor:pointer}
+.btn:hover,.btn:focus-visible{border-color:var(--gold);outline:none}
+.btn[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+#stats{font-size:13px;color:var(--mute)}
+.zoom{display:flex;align-items:center;gap:6px;color:var(--mute)}
+.zoom input,.msz input{accent-color:var(--gold)}.zoom input{width:100px}
+.zoom .btn{padding:2px 10px;line-height:1.2}
+#board{flex:0 0 auto;height:var(--bh,auto);max-height:var(--bm,50vh);overflow:auto;padding:16px 14px 4px}
+.row{display:flex;gap:10px;margin:0 auto 14px;width:max-content;--fs:clamp(10px,calc(var(--s)*.12),17px)}
+.slot{width:var(--s);text-align:center}
+.slot .t{font:600 var(--fs)/1.15 'Barlow Condensed',sans-serif;text-transform:uppercase;height:calc(var(--fs)*2.4);display:flex;align-items:flex-end;justify-content:center;margin-bottom:4px;letter-spacing:.3px}
+.pic{position:relative;width:var(--s);aspect-ratio:1;border:3px solid var(--line);background:var(--panel);cursor:pointer;overflow:hidden}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.pic.empty::before{content:"";position:absolute;left:50%;top:22%;width:32%;height:32%;border-radius:50%;background:var(--line);transform:translateX(-50%)}
+.pic.empty::after{content:"";position:absolute;left:50%;top:60%;width:66%;height:66%;border-radius:50%;background:var(--line);transform:translateX(-50%)}
+.slot.active .pic{outline:3px solid var(--sel);outline-offset:2px}
+.slot.over .pic{outline:3px dashed var(--sel);outline-offset:2px}
+.nm{background:var(--panel);border:1px solid var(--line);border-top:0;font:600 var(--fs,11px) 'Barlow Condensed',sans-serif;padding:3px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+.x{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.75);color:#fff;cursor:pointer;display:none;line-height:20px;padding:0}
+.pic.full:hover .x,.pic.full:focus-within .x{display:block}
+/* collapsible members drawer */
+#split{flex:0 0 auto;height:26px;cursor:row-resize;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel);display:flex;align-items:center;justify-content:center;gap:10px;touch-action:none;color:var(--mute);font-size:12px;user-select:none}
+#split:hover,#split:focus-visible{color:var(--ink);outline:none}
+#split .grip{width:44px;height:3px;border-radius:2px;background:currentColor}
+#tools{display:flex;flex-wrap:wrap;gap:8px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--panel);align-items:center}
+#tools select,#tools input[type=search]{background:var(--bg);border:1px solid var(--line);padding:6px 8px;border-radius:3px}
+#tools input[type=search]{width:230px}
+#tools label{display:flex;align-items:center;gap:6px;color:var(--mute)}
+.msz input{width:90px}
+#count{margin-left:auto;color:var(--mute)}#loadnote{color:var(--mute);display:flex;align-items:center;gap:6px}
+#list{flex:1;min-height:0;overflow:auto;padding:12px 20px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--m),1fr));gap:8px;align-content:start}
+.mp{cursor:grab;text-align:center;border:2px solid var(--c,#888);background:var(--panel)}
+.mp img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--line)}
+.mp .nm{border:0;border-top:2px solid var(--c,#888);font-size:calc(var(--m)*.135);padding:2px}
+.mp.used{opacity:.3}
+.mp:focus-visible{outline:3px solid var(--sel)}
+#status{grid-column:1/-1;color:var(--mute);padding:20px 0}
+body.nolist #tools,body.nolist #list{display:none}
+body.nolist #board{flex:1;max-height:none;height:auto}
+body.present #tools,body.present #list,body.present #split,body.present .zoom{display:none}
+body.present #board{flex:1;max-height:none;height:auto;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:12px 14px}
+body.present .nm{white-space:normal}
+body.present .slot.active .pic{outline:0}
+body.present .x{display:none!important}
+body.present .pic{cursor:default}
+/* BBC News style cabinet panel */
+#bbc{position:fixed;top:0;bottom:0;right:0;width:clamp(380px,48vw,640px);background:#f6f6f6;color:#141414;border-left:1px solid #ccc;transform:translateX(102%);visibility:hidden;overflow:auto;z-index:19;font-family:Arial,Helvetica,sans-serif;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body.bbcopen #bbc{transform:none;visibility:visible}
+@media(prefers-reduced-motion:no-preference){#bbc{transition:transform .2s,visibility .2s,right .2s}}
+#bbc .b1{display:flex;align-items:center;gap:10px;background:#fff;padding:10px 16px;position:sticky;top:0;z-index:2;border-bottom:1px solid #e3e3e3}
+#bbc .logo{display:flex;gap:3px}#bbc .logo i{width:26px;height:26px;background:#000;color:#fff;font:700 17px/26px Arial,sans-serif;text-align:center;font-style:normal}
+#bbc .b1 b{margin-left:auto}
+#bbc .b1 button{background:#fff;border:1px solid #bbb;color:#141414;border-radius:3px;padding:5px 12px;cursor:pointer;font:700 13px Arial,sans-serif}
+#bbc .b1 button:hover,#bbc .b1 button:focus-visible{border-color:#000;outline:none}
+#bbc .nbar{background:#bb1919;color:#fff;font:700 30px/1 Arial,sans-serif;padding:14px 16px;letter-spacing:.5px}
+#bbc .nav{background:#bb1919;border-top:1px solid rgba(255,255,255,.25);color:#fff;font:700 13px Arial,sans-serif;padding:9px 16px;display:flex;gap:14px;flex-wrap:wrap}
+#bbc .nav span.on{box-shadow:0 3px 0 #fff;padding-bottom:6px}
+#bbc .sub{background:#fff;padding:9px 16px;font:400 14px Arial,sans-serif;display:flex;gap:12px;border-bottom:1px solid #e3e3e3}
+#bbc .sub span:first-child{box-shadow:0 3px 0 #bb1919;padding-bottom:6px;margin-bottom:-9px}
+#bbc .art{padding:20px 16px 40px}
+#bbc h1{font:700 clamp(28px,5vw,40px)/1.15 Georgia,'Times New Roman',serif;margin:0 0 16px;color:#141414}
+#bbc .by{font:700 15px Arial,sans-serif;margin:0}#bbc .by small{display:block;font-weight:400;color:#595959;font-size:12px;margin-top:2px}
+#bbc .dt{color:#595959;font-size:12px;margin:14px 0 18px;line-height:1.7}
+#bbc .intro{font:700 15px/1.45 Arial,sans-serif;margin:0 0 10px}#bbc .intro2{font:400 15px/1.45 Arial,sans-serif;margin:0 0 20px}
+#bbc h2{font:700 24px Arial,sans-serif;text-align:center;margin:10px 0 6px}
+#bbc .tap{font:400 16px Arial,sans-serif;color:#404040;text-align:center;margin:0 0 14px}
+#bbc .fl{display:flex;justify-content:center;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+#bbc .fl button{background:#fff;border:2px solid #bb1919;color:#141414;padding:9px 14px;font:700 14px Arial,sans-serif;cursor:pointer}
+#bbc .fl button[aria-pressed="true"]{background:#bb1919;color:#fff}
+#bbc .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px;align-items:start}
+#bbc .card{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#bbc .card .ph{display:block;width:100%;aspect-ratio:1;background:#e61e0f;border:0;padding:0;cursor:pointer;overflow:hidden}
+#bbc .card img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+#bbc .card .tx{padding:8px 8px 10px}
+#bbc .card .n{font:700 17px/1.2 Arial,sans-serif;margin:0}
+#bbc .card .r{font:700 13px/1.3 Arial,sans-serif;color:#595959;margin:3px 0 10px;min-height:34px}
+#bbc .card .more{background:none;border:0;border-bottom:2px solid #141414;padding:0;font:700 14px Arial,sans-serif;cursor:pointer;color:#141414}
+#bbc .card .more:focus-visible,#bbc .card .ph:focus-visible{outline:3px solid #1f6fd0;outline-offset:2px}
+#bbc .card .d{font:400 14px/1.45 Arial,sans-serif;margin:10px 0 0;color:#141414;border-top:1px solid #e3e3e3;padding-top:10px}
+#bbc .card .d[hidden]{display:none}
+#bbc .empty{text-align:center;color:#595959;padding:30px 0}
+#bbc .fine{font-size:11px;color:#767676;text-align:center;margin-top:28px}
+@media(max-width:899px){#bbc{width:100vw;max-width:100vw;border-left:0}}
+/* statistics sidebar */
+#side{position:fixed;top:0;right:0;bottom:0;width:min(340px,92vw);background:var(--panel);border-left:1px solid var(--line);transform:translateX(102%);overflow:auto;padding:16px 18px 40px;z-index:20;visibility:hidden}
+body.sideopen #side{transform:none;visibility:visible}
+@media(prefers-reduced-motion:no-preference){#side{transition:transform .2s,visibility .2s}}
+#side h2{font:600 22px 'Barlow Condensed',sans-serif;margin:0}
+#side h3{font:600 14px 'Barlow Condensed',sans-serif;letter-spacing:.5px;margin:20px 0 8px;color:var(--gold);text-transform:uppercase}
+#side .top{display:flex;justify-content:space-between;align-items:center}
+.st{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-bottom:9px;font-size:13px}
+.st b{font-weight:500;color:var(--mute)}
+.bar{grid-column:1/-1;height:7px;background:var(--line)}
+.bar i{display:block;height:100%}
+.ro{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ro span:first-child{color:var(--mute)}.ro .e{color:var(--line)}
+#tip{position:fixed;z-index:30;pointer-events:none;background:var(--panel);border:1px solid var(--gold);padding:8px 10px;max-width:240px;display:none;font-size:13px}
+#tip b{font:600 16px 'Barlow Condensed',sans-serif;display:block}
+@media(max-width:700px){.zoom input{width:60px}#tools input[type=search]{width:100%}}
+body{--rs:0px}body.sideopen{--rs:min(340px,92vw)}
+/* Composition of Parliament panel (sits beside the statistics sidebar) */
+#par{position:fixed;top:0;bottom:0;right:var(--rs);width:clamp(360px,44vw,560px);background:var(--panel);border-left:1px solid var(--line);transform:translateX(102%);visibility:hidden;overflow:auto;padding:16px 18px 40px;z-index:19}
+body.paropen #par{transform:none;visibility:visible}
+@media(prefers-reduced-motion:no-preference){#par{transition:transform .2s,visibility .2s,right .2s}}
+@media(max-width:899px){#par{width:min(100vw,560px);right:0}}
+#par .top{display:flex;justify-content:space-between;align-items:center}
+#par h2{font:600 22px 'Barlow Condensed',sans-serif;margin:0}
+#par .tabs{display:flex;gap:8px;margin:12px 0}
+#par .tabs .btn[aria-pressed="true"]{background:transparent}
+#par svg{display:block;width:100%;height:auto;margin:6px 0 4px}
+#par .tot{font:600 22px 'Barlow Condensed',sans-serif;fill:var(--ink)}
+#par .sub{font-size:11px;fill:var(--mute)}
+#par .lg{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+#par .lg td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+#par .lg td.n{text-align:right;font-variant-numeric:tabular-nums;width:46px}
+#par .lg td.p{text-align:right;color:var(--mute);width:48px}
+#par .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+#par .lg tr[data-p]{cursor:pointer}#par .lg tr[data-p]:hover td{background:rgba(128,128,128,.12)}#par .lg tr.on td{background:rgba(212,174,82,.16)}
+#par circle[data-id]{cursor:pointer}#par circle[data-id]:hover{stroke:var(--ink);stroke-width:.9}
+#par .coal{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:10px 0 4px;font-size:13px}
+#par .coal b{font:600 14px 'Barlow Condensed',sans-serif;letter-spacing:.5px;text-transform:uppercase;color:var(--gold)}
+#par .meter{position:relative;height:8px;background:var(--line);border-radius:4px;margin:10px 0 6px}
+#par .meter i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--gold)}
+#par .meter u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+#par .coal .btn{padding:3px 10px;font-size:12px;margin:6px 6px 0 0}
+#par .note{color:var(--mute);font-size:12px;margin:10px 0 0}
+#par .ring{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid var(--ink);vertical-align:-1px;margin-right:4px}
+
+/* Custom members panel: kept apart from the real member data */
+#cust{position:fixed;top:0;bottom:0;right:0;width:min(340px,92vw);background:var(--panel);border-left:1px solid var(--line);transform:translateX(102%);visibility:hidden;overflow:auto;padding:16px 18px 40px;z-index:20}
+body.custopen #cust{transform:none;visibility:visible}
+@media(prefers-reduced-motion:no-preference){#cust{transition:transform .2s,visibility .2s,right .2s}#side{transition:transform .2s,visibility .2s,right .2s}}
+#cust .top{display:flex;justify-content:space-between;align-items:center}
+#cust h2{font:600 22px 'Barlow Condensed',sans-serif;margin:0}
+#cust h3{font:600 14px 'Barlow Condensed',sans-serif;letter-spacing:.5px;margin:20px 0 8px;color:var(--gold);text-transform:uppercase}
+#cust .note{color:var(--mute);font-size:12px;margin:10px 0 0}
+#cust label{display:flex;flex-direction:column;gap:3px;margin:10px 0 0;color:var(--mute);font-size:12px}
+#cust input:not([type=color]):not([type=file]),#cust select{background:var(--bg);border:1px solid var(--line);padding:6px 8px;border-radius:3px;color:var(--ink);width:100%}
+#cust input[type=color]{width:56px;height:30px;padding:2px;background:var(--bg);border:1px solid var(--line);border-radius:3px}
+#cust input[type=file]{font-size:12px}
+#cust .cpv{display:flex;align-items:center;gap:10px;margin-top:8px}
+#cust .cpv img{width:48px;aspect-ratio:3/4;object-fit:cover;object-position:top;border:1px solid var(--line);background:var(--bg)}
+#cust .cbtns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+#cust .cbtns .btn:first-child{border-color:var(--gold);color:var(--gold)}
+.cu-row{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+.cu-row.used{opacity:.45}
+.cu-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;cursor:grab;border-left:4px solid var(--c,#888);padding-left:8px}
+.cu-main:focus-visible{outline:2px solid var(--sel)}
+.cu-main img{width:34px;aspect-ratio:3/4;object-fit:cover;object-position:top;background:var(--line);flex:none}
+.cu-t{min-width:0;display:flex;flex-direction:column;font-size:12px;color:var(--mute)}
+.cu-t b{font:600 15px 'Barlow Condensed',sans-serif;color:var(--ink);text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cu-t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cu-row .btn{padding:2px 9px;font-size:12px}
+.mp.cu{border-style:dashed}
+.mp.cu .nm::after{content:" ·custom";text-transform:none;color:var(--mute);font-weight:500}
+/* Custom cabinet roles panel */
+#roles{position:fixed;top:0;bottom:0;right:0;width:min(340px,92vw);background:var(--panel);border-left:1px solid var(--line);transform:translateX(102%);visibility:hidden;overflow:auto;padding:16px 18px 40px;z-index:20}
+body.roleopen #roles{transform:none;visibility:visible}
+@media(prefers-reduced-motion:no-preference){#roles{transition:transform .2s,visibility .2s,right .2s}#side{transition:transform .2s,visibility .2s,right .2s}}
+#roles .top{display:flex;justify-content:space-between;align-items:center}
+#roles h2{font:600 22px 'Barlow Condensed',sans-serif;margin:0}
+#roles h3{font:600 14px 'Barlow Condensed',sans-serif;letter-spacing:.5px;margin:20px 0 8px;color:var(--gold);text-transform:uppercase}
+#roles .note{color:var(--mute);font-size:12px;margin:10px 0 0}
+#roles label{display:flex;flex-direction:column;gap:3px;margin:10px 0 0;color:var(--mute);font-size:12px}
+#roles input:not([type=color]):not([type=file]),#roles select{background:var(--bg);border:1px solid var(--line);padding:6px 8px;border-radius:3px;color:var(--ink);width:100%}
+#roles input[type=color]{width:56px;height:30px;padding:2px;background:var(--bg);border:1px solid var(--line);border-radius:3px}
+#roles input[type=file]{font-size:12px}
+#roles .cpv{display:flex;align-items:center;gap:10px;margin-top:8px}
+#roles .cpv img{width:48px;aspect-ratio:3/4;object-fit:cover;object-position:top;border:1px solid var(--line);background:var(--bg)}
+#roles .cbtns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+#roles .cbtns .btn:first-child{border-color:var(--gold);color:var(--gold)}
+.rl-row{flex-wrap:wrap}
+.rl-row .cu-main{cursor:pointer}
+.rl-row.on{background:rgba(212,174,82,.12)}
+.rl-btns{display:flex;gap:4px;margin-left:auto}
+.rl-btns .btn{padding:2px 8px}
+
+/* ================= Mobile / low-end overhaul ================= */
+[hidden]{display:none!important}
+html{-webkit-tap-highlight-color:transparent}
+button,.mp,.pic,#split,select{touch-action:manipulation}
+html.low *{transition:none!important;animation:none!important}
+header{flex-wrap:nowrap;gap:10px;padding:8px 14px;padding-top:max(8px,env(safe-area-inset-top));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+h1{margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stats{white-space:nowrap}
+#backedit{display:none;border-color:var(--gold);color:var(--gold);white-space:nowrap}
+body.present #backedit{display:inline-block}
+/* sidebar menu: everything in one place */
+#menu{position:fixed;top:0;bottom:0;left:0;width:min(320px,88vw);background:var(--panel);border-right:1px solid var(--line);transform:translateX(-102%);visibility:hidden;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:max(14px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom));z-index:25}
+body.menuopen #menu{transform:none;visibility:visible}
+@media(prefers-reduced-motion:no-preference){#menu{transition:transform .18s,visibility .18s}}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:24;display:none}
+body.menuopen #scrim{display:block}
+#menu .top{display:flex;justify-content:space-between;align-items:center}
+#menu h2{font:600 22px 'Barlow Condensed',sans-serif;margin:0}
+#menu h3{font:600 14px 'Barlow Condensed',sans-serif;letter-spacing:.5px;margin:20px 0 8px;color:var(--gold);text-transform:uppercase}
+#menu .grp{display:grid;gap:6px}
+#menu .grp>.btn{width:100%;text-align:left;border-radius:10px;padding:11px 14px;min-height:44px}
+#menu .btn[aria-expanded="true"]{border-color:var(--gold);color:var(--gold)}
+#menu .zoom{display:flex;align-items:center;gap:8px;padding:4px 2px}
+#menu .zoom input{flex:1;width:auto;min-width:0}
+#menu .zoom .btn{min-width:44px;min-height:44px;padding:0;text-align:center}
+/* members tools */
+.trow,#filt,.tinfo{display:contents}
+#filtbtn{display:none}
+#list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.mp:active{transform:scale(.96)}
+#fill{margin:0 4px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;color:var(--gold)}
+#splabel{white-space:nowrap}
+#biglist{padding:2px 10px;font-size:12px;white-space:nowrap}
+#biglist[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+#split{justify-content:flex-start;padding:0 10px}
+#toast{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translate(-50%,20px);max-width:88vw;background:var(--panel);border:1px solid var(--gold);border-radius:20px;padding:8px 14px;font-size:13px;opacity:0;pointer-events:none;z-index:40;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:no-preference){#toast{transition:opacity .15s,transform .15s}}
+/* full cabinet view can wrap on narrow screens */
+body.present .row{width:auto;max-width:100%;flex-wrap:wrap;justify-content:center}
+body.present #board{overflow:auto}
+/* sticky close buttons on panels */
+#side .top,#par .top,#cust .top,#roles .top{position:sticky;top:0;z-index:3;background:var(--panel);margin:-16px -18px 0;padding:14px 18px 10px;border-bottom:1px solid var(--line)}
+#side,#par,#cust,#roles,#bbc{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+@media(hover:none){.pic.full .x{display:block;width:24px;height:24px;line-height:24px}}
+@media(pointer:coarse){.btn{min-height:40px}#split{height:40px}#par .lg td{padding:9px 6px}.cu-row .btn,.rl-btns .btn{min-height:36px}}
+@media(max-width:899px){#par{width:100vw}}
+@media(max-width:760px){
+  body{font-size:15px}
+  input,select{font-size:16px}
+  #side,#cust,#roles,#par,#bbc{width:100vw;max-width:100vw;border-left:0}
+  h1{font-size:21px}h1 small{display:none}
+  #board{--bm:40vh;padding:10px 8px 4px}
+  @supports(height:1dvh){#board{--bm:40dvh}}
+  .row{width:auto;max-width:100%;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+  #tools{flex-direction:column;align-items:stretch;gap:6px;padding:8px 10px}
+  .trow{display:flex;gap:6px;align-items:center}
+  .trow select{flex:0 1 34%;min-width:0;text-overflow:ellipsis}
+  #tools input[type=search]{width:auto;flex:1;min-width:0}
+  #filtbtn{display:inline-block;white-space:nowrap}
+  #filt{display:none}
+  body.filtopen #filt{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}
+  body.filtopen #filt .msz{grid-column:1/-1}
+  #filt select{width:100%}
+  .msz input{width:100%;flex:1}
+  .tinfo{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+  #count{margin-left:0}
+  body.toolshide #tools{display:none}
+  #list{padding:10px 10px calc(60px + env(safe-area-inset-bottom));gap:6px}
+  .mp .nm{font-size:max(10px,calc(var(--m)*.135))}
+  #splabel{display:none}
+  #split .grip:first-child{width:24px}
+}
+
+/* member list as a pull-up sheet: board can collapse fully so the list reaches the top */
+body.boardmin #board{padding:0;border:0;overflow:hidden}
+#cust .csug{margin-top:6px;display:grid;gap:4px;font-size:12px;color:var(--mute)}
+#cust .csug button{display:flex;align-items:center;gap:8px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;cursor:pointer;min-height:44px}
+#cust .csug button:hover,#cust .csug button:focus-visible{border-color:var(--gold);outline:none}
+#cust .csug img{width:30px;aspect-ratio:3/4;object-fit:cover;object-position:top;background:var(--line);flex:none}
+#cust .cph{margin-top:6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;font-size:11px;color:var(--mute)}
+#cust .cph>span{grid-column:1/-1;font-size:12px}
+#cust .cph button{display:flex;flex-direction:column;gap:3px;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px;cursor:pointer;color:var(--ink)}
+#cust .cph button:hover,#cust .cph button:focus-visible{border-color:var(--gold);outline:none}
+#cust .cph img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;background:var(--line)}
+#cust .cph small{line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:var(--mute)}
+#cust .curl{display:flex;gap:6px;align-items:center;margin-top:6px}#cust .curl input{flex:1;min-width:0}
+#cust .csug b{font:600 15px 'Barlow Condensed',sans-serif;color:var(--ink);text-transform:uppercase;display:block}
+
+/* ---- post picker sheet ---- */
+#psc{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:26;display:none}
+body.pickopen #psc{display:block}
+#pick{position:fixed;left:0;right:0;bottom:0;margin:0 auto;width:min(100%,560px);max-height:88vh;max-height:88dvh;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;z-index:27;display:flex;flex-direction:column;transform:translateY(105%);visibility:hidden;padding-bottom:env(safe-area-inset-bottom)}
+body.pickopen #pick{transform:none;visibility:visible}
+@media(prefers-reduced-motion:no-preference){#pick{transition:transform .2s,visibility .2s}}
+@media(min-width:561px){#pick{bottom:16px;border-radius:18px;border-bottom:1px solid var(--line)}}
+.pgrab{touch-action:none;flex:none}
+.grab{width:42px;height:4px;border-radius:2px;background:var(--line);margin:9px auto 4px}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 16px 10px}
+.ph small{display:block;color:var(--mute);font-size:12px}
+.ph h2{font:600 24px/1.1 'Barlow Condensed',sans-serif;margin:0;text-transform:uppercase}
+.pbody{overflow:auto;flex:1;min-height:0;padding:0 16px 8px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.pcur{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:13px}
+.pcur img{width:34px;aspect-ratio:3/4;object-fit:cover;object-position:top;background:var(--line);flex:none}
+.pcur span{flex:1;min-width:0;display:flex;flex-direction:column}
+.pcur b{font:600 16px 'Barlow Condensed',sans-serif;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcur i{color:var(--mute);font-style:normal;font-size:12px}
+.pcur.empty{color:var(--mute)}
+.pcur .btn{padding:4px 12px;font-size:12px}
+.psrch{display:flex;gap:8px;margin-bottom:8px}
+.psrch input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:16px}
+#pmic,#micbtn{display:inline-flex;align-items:center;justify-content:center;min-width:46px;padding:0 10px;border-radius:12px}
+#micbtn{border-radius:20px}
+#pmic svg,#micbtn svg{width:20px;height:20px;fill:currentColor}
+#pmic.on{border-color:var(--gold);color:var(--gold);background:rgba(212,174,82,.15)}
+.vbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:8px;font-size:13px;color:var(--mute)}
+.vbox.on{border-color:var(--gold);color:var(--ink)}
+.vbox em{font-style:normal;color:var(--gold)}
+.vbox .btn{padding:3px 12px;font-size:12px;margin-left:auto}
+.pulse{width:12px;height:12px;border-radius:50%;background:var(--gold);flex:none}
+@media(prefers-reduced-motion:no-preference){html:not(.low) .pulse{animation:pls 1s infinite}}
+@keyframes pls{50%{opacity:.25;transform:scale(1.4)}}
+.precent{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.precent .btn{flex:none;padding:4px 12px;font-size:12px;min-height:32px;white-space:nowrap}
+.plabel{font:600 13px 'Barlow Condensed',sans-serif;letter-spacing:.5px;text-transform:uppercase;color:var(--gold);margin:6px 0 2px}
+.pnote{color:var(--mute);font-size:13px;padding:14px 4px}
+.prow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-left:4px solid var(--c,#888);padding:8px 10px;min-height:64px;cursor:pointer;color:inherit}
+.prow:active,.prow:focus-visible{background:rgba(128,128,128,.16);outline:none}
+.prow img{width:38px;aspect-ratio:3/4;object-fit:cover;object-position:top;background:var(--line);flex:none}
+.prow .pt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.prow b{font:600 17px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow i{font-style:normal;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow em{font-style:normal;font-size:11px;color:var(--gold)}
+.prow .padd{font-size:12px;color:var(--gold);border:1px solid var(--gold);border-radius:14px;padding:4px 12px}
+.prow.dim{opacity:.6}
+.pfoot{display:flex;gap:8px;padding:10px 16px 12px;border-top:1px solid var(--line);flex:none}
+.pfoot .btn{flex:1;padding:10px 6px;font-size:13px}
+body.pickopen #toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+#toast{display:flex;align-items:center;gap:8px}
+#toast span{overflow:hidden;text-overflow:ellipsis}
+#toast button{background:none;border:0;color:var(--gold);font-weight:600;padding:2px 6px;cursor:pointer}
+#toast.on.act{pointer-events:auto}
+#swapbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--gold);border-radius:20px;padding:6px 6px 6px 16px;z-index:41;font-size:13px;max-width:94vw}
+#swapbar.on{display:flex}
+#swapbar button{border:1px solid var(--line);background:transparent;border-radius:14px;padding:6px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <button class="btn" id="menubtn" aria-expanded="false" aria-controls="menu">&#9776; Menu</button>
+  <h1>Cabinet builder <small style="font:500 14px Barlow,sans-serif;color:var(--mute)">2019–2024 Parliament</small></h1>
+  <span id="stats"></span>
+  <button class="btn" id="backedit">Back to editing</button>
+</header>
+<div id="board"></div>
+<div id="split" role="button" tabindex="0" aria-expanded="true" aria-label="Hide or show the members panel" title="Tap to collapse or expand · drag to resize"><span class="grip"></span><span id="fill"></span><button class="btn" id="biglist" type="button" aria-pressed="false">Bigger list</button><span id="splabel">Hide members</span></div>
+<div id="tools">
+  <div class="trow">
+    <select id="house" aria-label="House"><option value="1">House of Commons</option><option value="2">House of Lords</option></select>
+    <input id="q" type="search" placeholder="Search name, constituency or party (press /)" aria-label="Search members">
+    <button class="btn" id="micbtn" hidden aria-label="Add someone by voice" title="Say who you want"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button>
+    <button class="btn" id="filtbtn" aria-expanded="false">Filters</button>
+  </div>
+  <div id="filt">
+    <select id="party" aria-label="Party"><option value="">All parties</option></select>
+    <select id="gender" aria-label="Gender"><option value="">All genders</option><option value="F">Women</option><option value="M">Men</option></select>
+    <select id="region" aria-label="Nation"><option value="">All nations</option><option value="England">England</option><option value="Scotland">Scotland</option><option value="Wales">Wales</option><option value="Northern Ireland">Northern Ireland</option></select>
+    <select id="letter" aria-label="Surname begins with"><option value="">Any surname</option></select>
+    <select id="sort" aria-label="Sort"><option value="name">Sort: surname</option><option value="party">Sort: party</option><option value="seat">Sort: constituency</option></select>
+    <label><input type="checkbox" id="hide"> Hide picked</label>
+    <button class="btn" id="rand" title="Fill the selected role with a random member from the current results">Surprise me</button>
+    <label class="msz">Photo size <input id="msz" type="range" min="52" max="150" step="2"></label>
+  </div>
+  <div class="tinfo"><span id="count"></span><span id="loadnote"></span></div>
+</div>
+<div id="list" aria-live="polite"></div>
+<div id="scrim"></div>
+<aside id="menu" aria-label="Menu">
+  <div class="top"><h2>Menu</h2><button class="btn" id="mclose" aria-label="Close menu">Close</button></div>
+  <h3>Cabinet</h3>
+  <div class="grp">
+    <button class="btn" id="present">View full cabinet</button>
+    <button class="btn" id="randcab" title="Fill every empty post at random (most from the Prime Minister's party)">Random cabinet</button>
+    <button class="btn" id="share" title="Copy a link to this cabinet">Share link</button>
+    <button class="btn" id="copy">Copy as text</button>
+    <button class="btn" id="clear">Clear cabinet</button>
+  </div>
+  <h3>Panels</h3>
+  <div class="grp">
+    <button class="btn" id="statbtn" aria-expanded="false">Statistics</button>
+    <button class="btn" id="parbtn" aria-expanded="false">Parliament</button>
+    <button class="btn" id="bbcbtn" aria-expanded="false" title="See your cabinet laid out like a news article">News view</button>
+    <button class="btn" id="rolebtn" aria-expanded="false" title="Add your own cabinet posts to the board">Custom roles</button>
+    <button class="btn" id="custbtn" aria-expanded="false" title="Add your own MP or peer, kept separate from the real member lists">Custom members</button>
+  </div>
+  <h3>Display</h3>
+  <div class="grp">
+    <div class="zoom"><span>Zoom</span><button class="btn" id="zout" aria-label="Zoom out">−</button><input id="zoom" type="range" min="56" max="240" step="2" aria-label="Zoom"><button class="btn" id="zin" aria-label="Zoom in">+</button></div>
+    <button class="btn" id="dpm" aria-pressed="false">Deputy Prime Minister</button>
+    <button class="btn" id="theme">Light mode</button>
+    <button class="btn" id="fsbtn" hidden aria-pressed="false" title="Fill the whole screen">Full screen</button>
+  </div>
+</aside>
+<div id="psc"></div>
+<section id="pick" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+  <div class="pgrab"><div class="grab"></div><div class="ph"><div><small id="psub"></small><h2 id="ptitle"></h2></div><button class="btn" id="pclose">Done</button></div></div>
+  <div class="pbody">
+    <div id="pcur"></div>
+    <div class="psrch"><input id="pq" type="search" placeholder="Search a name or constituency" aria-label="Search for someone" autocomplete="off"><button class="btn" id="pmic" aria-label="Say a name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button></div>
+    <div id="pvoice" class="pvoice" aria-live="polite"></div>
+    <div id="precent" class="precent" aria-label="Recently removed" hidden></div>
+    <div class="plabel" id="plabel"></div>
+    <div id="plist"></div>
+  </div>
+  <div class="pfoot"><button class="btn" id="pmore">More ideas</button><button class="btn" id="psur">Surprise me</button><button class="btn" id="pbrowse">Browse all</button></div>
+</section>
+<div id="swapbar" role="status"><span id="swaptxt"></span><button type="button" id="swapcancel">Cancel</button></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<aside id="side" aria-label="Cabinet statistics"></aside>
+<aside id="par" aria-label="Composition of Parliament"></aside>
+<aside id="bbc" aria-label="Cabinet news article"></aside>
+<aside id="cust" aria-label="Custom members"></aside>
+<aside id="roles" aria-label="Custom cabinet roles"></aside>
+<div id="tip"></div>
+
+<script>
+const API="https://members-api.parliament.uk/api/Members";
+const LAYOUT=[
+ ["Chancellor of the Duchy of Lancaster","Prime Minister","First Secretary"],
+ ["Health and Social Care","Chief Whip","Leader of the House of Commons","Foreign Secretary","Chancellor of the Exchequer","Home Secretary","Leader of the House of Lords","Minister without Portfolio","Education"],
+ ["Energy Security and Net Zero","Defence","Levelling Up, Housing and Communities","Northern Ireland Secretary","Scotland Secretary","Wales Secretary","Justice","Attorney General","Environment, Food and Rural Affairs"],
+ ["Science, Innovation and Technology","Culture, Media and Sport","Business and Trade","Work and Pensions","Chief Secretary to the Treasury","Transport","Women and Equalities"]
+];
+const ROLES=LAYOUT.flat();
+const $=id=>document.getElementById(id);
+// Low-end tuning: fewer parallel requests, slower list refreshes, smaller render batches
+const LOW=!!((navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2)||matchMedia("(prefers-reduced-data:reduce)").matches);
+if(LOW)document.documentElement.classList.add("low");
+const CONC=LOW?2:4,PUBMS=LOW?2500:800,CHUNK=LOW?36:72,HOVER=matchMedia("(hover:hover)").matches,FINE=matchMedia("(pointer:fine)").matches;
+let tt;function toast(t,act){
+  const e=$("toast");e.textContent="";const s=document.createElement("span");s.textContent=t;e.appendChild(s);
+  if(act){const b=document.createElement("button");b.type="button";b.textContent=act;b.onclick=()=>{undo();clearTimeout(tt)};e.appendChild(b);e.classList.add("act")}else e.classList.remove("act");
+  e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),act?4500:1600);
+}
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let people={1:[],2:[]},byId={},cabinet=store.get("cabinet-2019-v1")||{},hist=store.get("cabinet-hist-2019-v1")||[],active=null;
+let dpm=store.get("dpm-v1")===true;
+const label=r=>r==="First Secretary"&&dpm?"Deputy Prime Minister":r==="Levelling Up, Housing and Communities"?"Levelling Up":isC(r)?cname(r):r;
+const thumb=id=>{const m=byId[id];return m&&m.custom?(m.photo||BLANK):`${API}/${id}/Thumbnail`};
+const inPresent=()=>document.body.classList.contains("present");
+
+function norm(v){const p=v.latestParty,h=v.latestHouseMembership||{};
+  return{id:v.id,name:v.nameDisplayAs,sort:v.nameListAs||v.nameDisplayAs,gender:v.gender,
+  party:p?unCoop(p.name):"Unknown",abbr:p?unCoop(p.abbreviation):"",coop:!!(p&&/co-?op/i.test(p.name)),colour:p&&p.backgroundColour?"#"+p.backgroundColour:"#888",
+  seat:h.membershipFrom||"",house:h.house||0,since:h.membershipStartDate?new Date(h.membershipStartDate).getFullYear():null}}
+
+const MEMBER_TTL=12*3600*1000,PAGE=20,sleep=ms=>new Promise(f=>setTimeout(f,ms)),RANGE_FROM="2019-12-12",RANGE_TO="2024-05-30",REF="2024-05-01",pageUrl=(h,s)=>`${API}/Search?MembershipInDateRange.WasMemberOfHouse=${h}&MembershipInDateRange.WasMemberOnOrAfter=${RANGE_FROM}&MembershipInDateRange.WasMemberOnOrBefore=${RANGE_TO}&skip=${s}&take=${PAGE}`;
+const loaded={1:[],2:[]},seen={1:new Set(),2:new Set()},missing={1:[],2:[]},totals={1:0,2:0},busy={1:false,2:false};
+let pauseUntil=0;
+async function getJSON(u,tries=8){
+  let err;
+  for(let i=0;i<tries;i++){
+    try{
+      const w0=pauseUntil-Date.now();if(w0>0)await sleep(w0);
+      const r=await fetch(u);
+      if(r.status===429||r.status>=500){const ra=+(r.headers&&r.headers.get("Retry-After"));const wt=Math.max(ra?ra*1000:0,1500*(i+1));pauseUntil=Math.max(pauseUntil,Date.now()+wt);throw Object.assign(new Error("HTTP "+r.status),{wait:0})}
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return await r.json();
+    }catch(e){err=e;if(i<tries-1)await sleep(Math.min(700*2**i,8000))}
+  }
+  throw err;
+}
+const dropped={1:0,2:0},drops=store.get("drops2024-v2")||{},ALWAYS=/\b(Boris Johnson|Nadine Dorries)\b/;
+// Commons: keep only members whose seat ended at dissolution (or never ended). Lords: drop those who died in the Parliament.
+function keepRule(h,hm){
+  const end=String(hm.membershipEndDate||"").slice(0,10),why=String(hm.membershipEndReason||"");
+  if(!end||end>=RANGE_TO||end<RANGE_FROM)return true;
+  return h===1?(!why||/dissol/i.test(why)):!/death|died|deceased/i.test(why);
+}
+const got=h=>loaded[h].length+dropped[h];
+const enriched=store.get("asof2024-v1")||{};
+const TITLED=/^(Lord|Lady|Baroness|Baron|Viscount|Earl|Countess|Duke)\s/;
+const untitle=n=>n.replace(TITLED,"").replace(/\s+of\s+.*$/,"");
+const findHist=(o,out=[])=>{if(Array.isArray(o))o.forEach(x=>findHist(x,out));else if(o&&typeof o==="object"){if(Array.isArray(o.nameHistory))out.push(o);else Object.values(o).forEach(x=>findHist(x,out))}return out};
+// A peer who was an MP in 2019-24 should carry the name they used then, not their later title
+async function fixTitled(list){
+  let k=0;
+  const worker=async()=>{while(k<list.length){const m=list[k++];if(!TITLED.test(m.name))continue;
+    let got=false;
+    try{
+      const r=await getJSON(`${API}/History?ids=${m.id}`,3),h=findHist(r)[0],ref=m.ref||REF;
+      const arr=h?h.nameHistory.slice().sort((a,b)=>String(a.startDate).localeCompare(String(b.startDate))):[];
+      const hit=arr.filter(x=>x.nameDisplayAs&&String(x.startDate||"").slice(0,10)<=ref&&(!x.endDate||String(x.endDate).slice(0,10)>=ref)).pop()||arr.filter(x=>x.nameDisplayAs&&!TITLED.test(x.nameDisplayAs)).pop();
+      if(hit&&!TITLED.test(hit.nameDisplayAs)){enriched[m.id]=Object.assign(enriched[m.id]||{},{name:hit.nameDisplayAs,sort:hit.nameListAs||hit.nameDisplayAs});applyEnr(m);got=true}
+    }catch(err){}
+    if(!got){enriched[m.id]=Object.assign(enriched[m.id]||{},{name:untitle(m.name),sort:untitle(m.name)});applyEnr(m)}
+  }};
+  await Promise.all(Array.from({length:3},worker));
+}
+function applyEnr(m){const e=enriched[m.id];if(e)Object.assign(m,e)}
+function absorb(h,r){r.items.forEach(x=>{const m=norm(x.value);m.house=h;
+  const end=((x.value.latestHouseMembership||{}).membershipEndDate||"").slice(0,10);m.ref=end&&end<REF?end:REF;
+  if(!seen[h].has(m.id)){seen[h].add(m.id);
+    const hm=x.value.latestHouseMembership||{};
+    if(hm.house===h&&!keepRule(h,hm)){if(!ALWAYS.test(m.name)){dropped[h]++;return}m.secret=true}
+    applyEnr(m);loaded[h].push(m)}})}
+// Search only returns each member's LATEST party/seat, so re-read each one as it stood in the 2019-24 Parliament
+async function enrich(h){
+  const todo=loaded[h].filter(m=>!enriched[m.id]&&!drops[h+":"+m.id]);
+  if(!todo.length){if(h===1){const t=loaded[1].filter(m=>TITLED.test(m.name));if(t.length){await fixTitled(t);publish(1);store.set("asof2024-v1",enriched)}}return}
+  let i=0,done=0,saved=0,lastPub=0;
+  const worker=async()=>{while(i<todo.length){const m=todo[i++];
+    try{
+      const r=await getJSON(`${API}/${m.id}?detailsForDate=${m.ref||REF}`,3),v=r&&(r.value||r);
+      if(v&&v.latestParty){const n=norm(v),hm=v.latestHouseMembership||{};
+        if(hm.house===h&&!keepRule(h,hm)&&!ALWAYS.test(m.name)){drops[h+":"+m.id]=1;store.set("drops2024-v2",drops)}
+        const e={party:n.party,abbr:n.abbr,coop:n.coop,colour:n.colour};if(h===1&&n.name){e.name=n.name;e.sort=n.sort}
+        if(hm.house===h){e.seat=n.seat;e.since=n.since}
+        enriched[m.id]=e;applyEnr(m)}
+    }catch(err){}
+    done++;
+    if(+$("house").value===h&&!missing[h].length)$("loadnote").textContent=`Checking 2024 party and seat… ${done} of ${todo.length}`;
+    if(Date.now()-lastPub>2500){lastPub=Date.now();publish(h);store.set("asof2024-v1",enriched)}
+  }};
+  await Promise.all(Array.from({length:CONC+1},worker));
+  if(h===1)await fixTitled(loaded[1].filter(m=>TITLED.test(m.name)));
+  publish(h);store.set("asof2024-v1",enriched);
+  if(+$("house").value===h)showNote(h);
+}
+function publish(h){
+  const items=loaded[h].filter(m=>!drops[h+":"+m.id]).sort((a,b)=>a.sort.localeCompare(b.sort));
+  people[h]=items;items.forEach(m=>byId[m.id]=m);
+  const lab=items.find(m=>m.party==="Labour"&&!m.coop);
+  if(lab){const fix=m=>{if(m.coop&&m.party==="Labour")m.colour=lab.colour};items.forEach(fix);Object.values(cabinet).forEach(fix);hist.forEach(x=>fix(x.m))}
+  if(+$("house").value===h){buildFilters();render()}
+  renderPar();applyShare();if(pickRole)renderPick();
+}
+function showNote(h){
+  const n=missing[h].length;
+  $("loadnote").innerHTML=n?`${n*PAGE} members missing <button class="btn" id="retrymiss">Retry</button>`:"";
+  if(n)$("retrymiss").onclick=()=>retryMissing(h);
+}
+async function fetchSkips(h,skips){
+  const queue=skips.slice(),failed=[];let done=0,lastPub=0;
+  const worker=async()=>{while(queue.length){
+    const s=queue.shift();
+    try{absorb(h,await getJSON(pageUrl(h,s)))}catch(e){failed.push(s)}
+    if(+$("house").value===h)$("loadnote").textContent=`Loading… ${got(h)} of ${totals[h]}`;
+    done++;if(Date.now()-lastPub>PUBMS){lastPub=Date.now();publish(h)}
+  }};
+  await Promise.all(Array.from({length:CONC},worker));
+  return failed;
+}
+async function finish(h,skips){
+  const allSkips=()=>{const a=[];for(let s=0;s<totals[h];s+=PAGE)a.push(s);return a};
+  for(let round=0;round<8;round++){
+    if(!skips.length){if(got(h)>=totals[h]*0.995)break;skips=allSkips()}
+    if(round)await sleep(1500*round);
+    skips=await fetchSkips(h,skips);
+  }
+  if(!skips.length&&got(h)<totals[h]*0.995)skips=allSkips().slice(0,1);
+  missing[h]=skips;publish(h);renderBoard();if(!skips.length&&got(h)>=totals[h]*0.995)store.set("members-2019-v3-"+h,{t:Date.now(),total:totals[h],dropped:dropped[h],items:loaded[h]});if(+$("house").value===h)showNote(h);
+  enrich(h);
+}
+async function afterLoad(h){if(h===1&&!missing[1].length&&!people[2].length&&!busy[2])setTimeout(()=>loadHouse(2),500)}
+async function retryMissing(h){if(busy[h])return;busy[h]=true;try{await finish(h,missing[h])}finally{busy[h]=false}}
+async function loadHouse(h){
+  if(busy[h])return;busy[h]=true;
+  if(+$("house").value===h){$("list").innerHTML='<div id="status">Loading members from parliament.uk…</div>';$("loadnote").textContent=""}
+  loaded[h]=[];dropped[h]=0;seen[h]=new Set();missing[h]=[];
+  const c=store.get("members-2019-v3-"+h);
+  if(c&&Array.isArray(c.items)&&c.items.length&&c.items.length+(c.dropped||0)>=(c.total||0)*0.995&&Date.now()-c.t<MEMBER_TTL){
+    c.items.forEach(m=>{seen[h].add(m.id);applyEnr(m);loaded[h].push(m)});totals[h]=c.total||c.items.length;dropped[h]=c.dropped||0;
+    publish(h);renderBoard();if(+$("house").value===h)$("loadnote").textContent="";busy[h]=false;enrich(h);
+    if(h===1)setTimeout(()=>loadHouse(2),300);
+    return;
+  }
+  try{
+    // No special first request: every page goes through one shared queue, and the total is learned from whichever page answers first
+    let next=0,total=Infinity,lastPub=0,gotAny=false,lastErr;const failed=[];
+    const worker=async()=>{while(next<total){
+      const sk=next;next+=PAGE;
+      try{
+        const r=await getJSON(pageUrl(h,sk));gotAny=true;
+        if(typeof r.totalResults==="number"){total=r.totalResults;totals[h]=total}
+        absorb(h,r);
+      }catch(e){lastErr=e;failed.push(sk);if(!gotAny)break}
+      if(+$("house").value===h)$("loadnote").textContent=`Loading… ${got(h)} of ${totals[h]||"?"}`;
+      if(Date.now()-lastPub>PUBMS){lastPub=Date.now();publish(h)}
+    }};
+    await Promise.all(Array.from({length:CONC},worker));
+    if(!gotAny)throw lastErr||new Error("no response");
+    publish(h);
+    await finish(h,failed.filter(x=>x<totals[h]));afterLoad(h);
+  }catch(e){
+    if(!loaded[h].length&&+$("house").value===h){
+      $("list").innerHTML=`<div id="status">Couldn’t load members from members-api.parliament.uk (${esc(e.message||e)}). If your connection is fine, this page may be running inside a preview pane that blocks outside requests: download the file and open it directly in your browser. <button class="btn" id="retry">Try again</button></div>`;
+      $("retry").onclick=()=>loadHouse(h);
+    }
+  }finally{busy[h]=false}
+}
+
+const NATIONS={"Scotland":"#3b6ea8","Wales":"#c8372d","Northern Ireland":"#3a9a6a","England":"#d4ae52"};
+const NATSEATS={
+Scotland:"Aberdeen North|Aberdeen South|Aberdeenshire West and Kincardine|Airdrie and Shotts|Angus|Argyll and Bute|Ayr, Carrick and Cumnock|Banff and Buchan|Berwickshire, Roxburgh and Selkirk|Caithness, Sutherland and Easter Ross|Central Ayrshire|Coatbridge, Chryston and Bellshill|Cumbernauld, Kilsyth and Kirkintilloch East|Dumfries and Galloway|Dumfriesshire, Clydesdale and Tweeddale|Dundee East|Dundee West|Dunfermline and West Fife|East Dunbartonshire|East Kilbride, Strathaven and Lesmahagow|East Lothian|Edinburgh East|Edinburgh North and Leith|Edinburgh South|Edinburgh South West|Edinburgh West|Na h-Eileanan an Iar|Na h-Eileanan an Siar|Western Isles|Falkirk|Glasgow Central|Glasgow East|Glasgow North|Glasgow North East|Glasgow North West|Glasgow South|Glasgow South West|Glenrothes|Gordon|Inverclyde|Inverness, Nairn, Badenoch and Strathspey|Kilmarnock and Loudoun|Kirkcaldy and Cowdenbeath|Lanark and Hamilton East|Linlithgow and East Falkirk|Livingston|Midlothian|Moray|Motherwell and Wishaw|North Ayrshire and Arran|North East Fife|Ochil and South Perthshire|Orkney and Shetland|Paisley and Renfrewshire North|Paisley and Renfrewshire South|Perth and North Perthshire|Ross, Skye and Lochaber|Rutherglen and Hamilton West|Stirling|West Dunbartonshire|East Renfrewshire|Renfrewshire East",
+Wales:"Aberavon|Aberconwy|Alyn and Deeside|Arfon|Blaenau Gwent|Brecon and Radnorshire|Bridgend|Caerphilly|Cardiff Central|Cardiff North|Cardiff South and Penarth|Cardiff West|Carmarthen East and Dinefwr|Carmarthen West and South Pembrokeshire|Ceredigion|Clwyd South|Clwyd West|Cynon Valley|Delyn|Dwyfor Meirionnydd|Gower|Islwyn|Llanelli|Merthyr Tydfil and Rhymney|Monmouth|Montgomeryshire|Neath|Newport East|Newport West|Ogmore|Pontypridd|Preseli Pembrokeshire|Rhondda|Swansea East|Swansea West|Torfaen|Vale of Clwyd|Vale of Glamorgan|Wrexham|Ynys Mon|Anglesey",
+"Northern Ireland":"Belfast East|Belfast North|Belfast South|Belfast West|East Antrim|East Londonderry|Fermanagh and South Tyrone|Foyle|Lagan Valley|Mid Ulster|Newry and Armagh|North Antrim|North Down|South Antrim|South Down|Strangford|Upper Bann|West Tyrone"};
+const natKey=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+const NATMAP=(()=>{const o={};for(const n in NATSEATS)NATSEATS[n].split("|").forEach(s=>o[natKey(s)]=n);return o})();
+// Commons MPs: England unless the seat is a Scottish, Welsh or Northern Irish constituency. Lords have no constituency.
+const nationOf=m=>m.nation||(m.house===2||!m.seat?"":NATMAP[natKey(m.seat)]||"England");
+
+function buildFilters(){
+  const h=+$("house").value,seen={};
+  people[h].forEach(m=>{if(!m.secret)seen[m.party]=(seen[m.party]||0)+1});
+  const cur=$("party").value;
+  $("party").innerHTML='<option value="">All parties</option>'+Object.keys(seen).sort((a,b)=>seen[b]-seen[a]).map(p=>`<option value="${esc(p)}">${esc(p)} (${seen[p]})</option>`).join("");
+  $("party").value=cur;
+}
+$("letter").innerHTML+="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(l=>`<option>${l}</option>`).join("");
+const surname=m=>m.sort.split(",")[0].trim();
+
+function filtered(){
+  const h=+$("house").value,toks=$("q").value.toLowerCase().split(/\s+/).filter(Boolean),
+    p=$("party").value,g=$("gender").value,rg=$("region").value,l=$("letter").value,hide=$("hide").checked,sort=$("sort").value,
+    used=new Set(Object.values(cabinet).map(m=>m.id));
+  let list=people[h].filter(m=>(!p||m.party===p)&&(!g||m.gender===g)&&(!rg||nationOf(m)===rg)&&(!l||surname(m).toUpperCase().startsWith(l))&&(!hide||!used.has(m.id))&&
+    (!toks.length||toks.every(t=>(m.name+" "+m.seat+" "+nationOf(m)+" "+m.party+" "+m.abbr+(m.coop?" co-op cooperative":"")).toLowerCase().includes(t))));
+  if(sort==="party")list=[...list].sort((a,b)=>a.party.localeCompare(b.party)||a.sort.localeCompare(b.sort));
+  if(sort==="seat")list=[...list].sort((a,b)=>(a.seat||"~").localeCompare(b.seat||"~"));
+  return list;
+}
+
+let rows=[],shown=0,usedSet=new Set();
+function mkCard(m){
+  const d=document.createElement("div");d.className="mp"+(usedSet.has(m.id)?" used":"")+(m.custom?" cu":"");d.style.setProperty("--c",m.colour);
+  d.tabIndex=0;d.draggable=FINE;d.dataset.id=m.id;
+  d.innerHTML=`<img loading="lazy" decoding="async" alt="${esc(m.name)}" src="${thumb(m.id)}"><div class="nm">${esc(m.name)}</div>`;
+  return d;
+}
+function more(n){
+  if(shown>=rows.length)return;
+  const frag=document.createDocumentFragment(),end=Math.min(rows.length,shown+n);
+  for(;shown<end;shown++)frag.appendChild(mkCard(rows[shown]));
+  $("list").appendChild(frag);
+}
+function fillView(){const L=$("list");let g=0;while(shown<rows.length&&L.scrollHeight<L.clientHeight+700&&g++<30)more(CHUNK)}
+function markUsed(){
+  const L=$("list");if(!L.querySelector(".mp"))return false;
+  usedSet=new Set(Object.values(cabinet).map(m=>m.id));
+  for(const d of L.children){if(d.dataset&&d.dataset.id!==undefined)d.classList.toggle("used",usedSet.has(+d.dataset.id))}
+  return true;
+}
+function render(){
+  const list=filtered(),extra=customHits(),used=new Set(Object.values(cabinet).map(m=>m.id));
+  {const c=list.filter(m=>!m.secret).length||list.length;$("count").textContent=`${c} member${c===1?"":"s"}`}
+  if(!people[+$("house").value].length)return;
+  const L=$("list"),sc=L.scrollTop,prev=shown;
+  usedSet=used;rows=extra.concat(list);shown=0;
+  L.innerHTML=rows.length?"":'<div id="status">No members match those filters.</div>';
+  more(Math.max(CHUNK,prev));fillView();
+  L.scrollTop=sc;
+}
+
+function renderBoard(){
+  const bd=$("board"),bt=bd.scrollTop,bl=bd.scrollLeft;
+  bd.innerHTML=boardRows().map(row=>`<div class="row">`+row.map(r=>{
+    const m=cabinet[r];
+    return `<div class="slot${active===r?" active":""}" data-role="${esc(r)}"><div class="t">${esc(label(r))}</div>
+      <div class="pic ${m?"full":"empty"}" tabindex="0" role="button" aria-label="${esc(label(r))}: ${m?esc(m.name):"empty"}" ${m?`style="border-color:${m.colour}"`:""}>
+      ${m?`<img alt="${esc(m.name)}" src="${thumb(m.id)}"><button class="x" aria-label="Remove ${esc(m.name)}">×</button>`:""}</div>
+      <div class="nm">${m?esc(m.name):"Empty"}</div></div>`}).join("")+`</div>`).join("");
+  bd.scrollTop=bt;bd.scrollLeft=bl;
+  {const fr=active||ROLES.find(r=>!cabinet[r]);$("fill").textContent=inPresent()?"":fr?"Filling: "+label(fr):"All posts filled"}
+  stats();if($("hide").checked||!markUsed())render();renderPar();renderRoles();if(document.body.classList.contains("bbcopen"))renderBBC();if(document.body.classList.contains("custopen"))renderCust();
+}
+
+function stats(){
+  const base=ROLES.filter(r=>cabinet[r]),all=base.concat(CK().filter(r=>cabinet[r])).map(r=>cabinet[r]),n=base.length,na=all.length,tot=ROLES.length,sn=new Set(),ms=all.filter(m=>!sn.has(m.id)&&sn.add(m.id)),u=ms.length;
+  $("stats").textContent=n?`${n}/${tot} filled`:"";
+  const tally=f=>{const o={};ms.forEach(m=>{const k=f(m);(o[k.l]=o[k.l]||{n:0,c:k.c,l:k.l}).n++});return Object.values(o).sort((a,b)=>b.n-a.n)};
+  const bars=a=>a.length?a.map(x=>`<div class="st"><span>${esc(x.l)}</span><b>${x.n} · ${Math.round(x.n/u*100)}%</b><div class="bar"><i style="width:${x.n/u*100}%;background:${x.c}"></i></div></div>`).join(""):'<div class="st"><span style="color:var(--mute)">Nothing yet</span></div>';
+  const women=ms.filter(m=>m.gender==="F").length,since=ms.map(m=>m.since).filter(Boolean);
+  $("side").innerHTML=`<div class="top"><h2>Cabinet statistics</h2><button class="btn" id="sclose" aria-label="Close statistics">Close</button></div>
+   <h3>Progress</h3><div class="st"><span>${n} of ${tot} roles filled</span><b>${Math.round(n/tot*100)}%</b><div class="bar"><i style="width:${n/tot*100}%;background:var(--gold)"></i></div></div>
+   ${u<na?`<div class="st"><span>${u} different people</span><b>${na-u} extra role${na-u===1?"":"s"}</b></div>`:""}
+   <h3>By party</h3>${bars(tally(m=>({l:m.party,c:m.colour})))}
+   <h3>Gender</h3>${bars(tally(m=>({l:m.gender==="F"?"Women":m.gender==="M"?"Men":"Other",c:m.gender==="F"?"#c77dba":m.gender==="M"?"#6fa8dc":"#9a9a9a"})))}
+   ${ms.some(m=>nationOf(m))?`<h3>Nation</h3>${bars(tally(m=>{const n=nationOf(m);return{l:n||"Lords (no constituency)",c:NATIONS[n]||"#9a9a9a"}}))}`:""}
+   <h3>House</h3>${bars(tally(m=>({l:m.house===2?"House of Lords":"House of Commons",c:m.house===2?"#a33":"#2a8a4a"})))}
+   ${since.length?`<h3>Experience</h3><div class="st"><span>Average time in current House</span><b>${Math.round(since.reduce((a,y)=>a+(new Date().getFullYear()-y),0)/since.length)} years</b></div>`:""}
+   <h3>Roster</h3>${ROLES.map(r=>`<div class="ro"><span>${esc(label(r))}</span><span class="${cabinet[r]?"":"e"}">${cabinet[r]?esc(cabinet[r].name):"—"}</span></div>`).join("")}
+   ${croles.length?`<h3>Custom roles</h3>${CK().map(r=>`<div class="ro"><span>${esc(label(r))}</span><span class="${cabinet[r]?"":"e"}">${cabinet[r]?esc(cabinet[r].name):"—"}</span></div>`).join("")}`:""}`;
+  $("sclose").onclick=()=>{document.body.classList.remove("sideopen");parSync()};
+}
+
+function leave(r){const h=cabinet[r];if(!h)return;hist.push({role:r,m:h,to:today(),at:Date.now()});hist=hist.slice(-200);store.set("cabinet-hist-2019-v1",hist);delete cabinet[r]}
+function assign(role,m){
+  if(cabinet[role]&&cabinet[role].id===m.id)return;
+  snap();leave(role);
+  cabinet[role]=Object.assign({},m,{appointed:today(),at:Date.now()});store.set("cabinet-2019-v1",cabinet);
+  active=ROLES.find(r=>!cabinet[r])||null;renderBoard();
+  toast(m.name+" → "+label(role),"Undo");if(navigator.vibrate)try{navigator.vibrate(8)}catch(e){}
+  {const a=document.querySelector("#board .slot.active");if(a&&a.scrollIntoView)try{a.scrollIntoView({block:"nearest",inline:"nearest"})}catch(e){}}
+}
+
+// Board interactions
+$("board").addEventListener("click",e=>{
+  if(inPresent())return;
+  const s=e.target.closest(".slot");if(!s)return;const r=s.dataset.role;
+  if(e.target.closest(".x")){const nm=cabinet[r]&&cabinet[r].name;snap();leave(r);store.set("cabinet-2019-v1",cabinet);active=r;renderBoard();toast("Removed "+nm,"Undo");return}
+  if(swapFrom){doSwap(swapFrom,r);return}
+  if(isMob()){active=r;renderBoard();openPick(r);return}
+  active=active===r?null:r;renderBoard();
+});
+$("board").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("pic")){e.preventDefault();e.target.click()}});
+$("board").addEventListener("dragover",e=>{const s=e.target.closest(".slot");if(s){e.preventDefault();document.querySelectorAll(".over").forEach(x=>x.classList.remove("over"));s.classList.add("over")}});
+$("board").addEventListener("dragleave",e=>{const s=e.target.closest(".slot");s&&s.classList.remove("over")});
+$("board").addEventListener("drop",e=>{e.preventDefault();const s=e.target.closest(".slot"),id=e.dataTransfer.getData("text/plain");if(s&&byId[id])assign(s.dataset.role,byId[id])});
+function pick(e){const d=e.target.closest(".mp");if(!d)return;const role=active||ROLES.find(r=>!cabinet[r]);if(role)assign(role,byId[d.dataset.id])}
+$("list").addEventListener("click",pick);
+$("list").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(e)}});
+$("list").addEventListener("dragstart",e=>{const d=e.target.closest(".mp");if(d)e.dataTransfer.setData("text/plain",d.dataset.id)});
+
+// Hover details
+const held=m=>{const rs=ROLES.concat(CK()).filter(r=>cabinet[r]&&cabinet[r].id===m.id);return rs.length?`<br><i>Cabinet: ${esc(joinList(rs.map(short)))}</i>`:""};
+const tip=$("tip");
+document.addEventListener("mousemove",e=>{
+  if(!HOVER)return;
+  const el=e.target.closest(".mp,.pic.full");if(!el){tip.style.display="none";return}
+  const m=el.classList.contains("mp")?byId[el.dataset.id]:cabinet[el.closest(".slot").dataset.role];
+  if(!m){tip.style.display="none";return}
+  tip.innerHTML=`<b>${esc(m.name)}</b>${esc(m.party)}${m.coop?" (Co-op)":""}<br>${esc(m.seat)}${nationOf(m)?" · "+nationOf(m):""}<br>${m.house===2?"House of Lords":"House of Commons"}${m.since?" since "+m.since:""}${held(m)}`;
+  tip.style.display="block";tip.style.left=Math.min(e.clientX+14,innerWidth-250)+"px";tip.style.top=Math.min(e.clientY+14,innerHeight-110)+"px";
+});
+
+// Filters
+["q","party","gender","region","letter","sort","hide"].forEach(id=>$(id).addEventListener("input",()=>{shown=0;$("list").scrollTop=0;document.body.classList.remove("toolshide");render()}));
+$("house").addEventListener("change",async()=>{
+  shown=0;$("list").scrollTop=0;const h=+$("house").value;$("party").value="";if(h===2)$("region").value="";
+  if(!people[h].length){if(busy[h])$("list").innerHTML='<div id="status">Loading members from parliament.uk…</div>';else await loadHouse(h)}else{buildFilters();render()}showNote(h);
+});
+$("rand").onclick=()=>{
+  const used=new Set(Object.values(cabinet).map(m=>m.id)),pool=filtered().filter(m=>!used.has(m.id)&&!m.secret),role=active||ROLES.find(r=>!cabinet[r]);
+  if(pool.length&&role)assign(role,pool[Math.floor(Math.random()*pool.length)]);
+};
+addEventListener("keydown",e=>{
+  if(e.key==="/"&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();setList(true);$("q").focus()}
+  if(e.key==="Escape"){if(inPresent())togglePresent(false);else closeAll()}
+});
+
+// Header buttons
+$("clear").onclick=()=>{if(!confirm("Clear the whole cabinet?"))return;cabinet={};store.set("cabinet-2019-v1",cabinet);hist=[];store.set("cabinet-hist-2019-v1",hist);active=ROLES[0];renderBoard()};
+$("copy").onclick=async()=>{
+  const t=ROLES.concat(CK()).filter(r=>cabinet[r]).map(r=>`${label(r)}: ${cabinet[r].name} (${cabinet[r].abbr||cabinet[r].party})`).join("\n");
+  try{await navigator.clipboard.writeText(t);$("copy").textContent="Copied"}catch(e){prompt("Copy your cabinet:",t)}
+  setTimeout(()=>$("copy").textContent="Copy as text",1500);
+};
+$("theme").onclick=()=>{const l=document.documentElement.dataset.theme==="light";document.documentElement.dataset.theme=l?"":"light";$("theme").textContent=l?"Light mode":"Dark mode"};
+function dpmSync(){const b=$("dpm");b.setAttribute("aria-pressed",dpm);b.classList.toggle("on",dpm);b.title=dpm?"Showing Deputy Prime Minister: click to go back to First Secretary":"Click to rename the First Secretary post to Deputy Prime Minister"}
+$("dpm").onclick=()=>{dpm=!dpm;store.set("dpm-v1",dpm);dpmSync();renderBoard()};
+dpmSync();
+$("statbtn").onclick=()=>panel("stats");
+$("parbtn").onclick=()=>panel("par");
+$("bbcbtn").onclick=()=>panel("bbc");
+
+// Zoom: scroll wheel, pinch, double-tap, buttons
+let zoom=+store.get("zoom-v1")||(innerWidth<700?72:104);
+function setZoom(v){zoom=Math.max(56,Math.min(240,Math.round(v)));document.documentElement.style.setProperty("--s",zoom+"px");$("zoom").value=zoom;store.set("zoom-v1",zoom)}
+$("zoom").oninput=e=>setZoom(+e.target.value);
+$("zin").onclick=()=>setZoom(zoom+12);$("zout").onclick=()=>setZoom(zoom-12);
+$("board").addEventListener("wheel",e=>{if(inPresent())return;e.preventDefault();setZoom(zoom*(e.deltaY<0?1.08:.92))},{passive:false});
+(function(){const b=$("board"),pts=new Map();let d0=0,z0=0,pinched=false,last=0;
+ b.style.touchAction="pan-x pan-y";
+ const dist=()=>{const [a,c]=[...pts.values()];return Math.hypot(a.clientX-c.clientX,a.clientY-c.clientY)};
+ b.addEventListener("pointerdown",e=>{if(e.pointerType!=="touch")return;pts.set(e.pointerId,e);if(pts.size===2){d0=dist();z0=zoom;pinched=true}});
+ b.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId)||inPresent())return;pts.set(e.pointerId,e);if(pts.size===2&&d0)setZoom(z0*dist()/d0)});
+ const end=e=>{if(!pts.delete(e.pointerId))return;
+  if(pts.size===0){if(!pinched&&e.type==="pointerup"&&!inPresent()){const n=Date.now();if(n-last<320){setZoom(zoom>150?104:zoom*1.6);last=0}else last=n}pinched=false;d0=0}};
+ b.addEventListener("pointerup",end);b.addEventListener("pointercancel",end);
+})();
+
+// Collapsible members drawer: click the bar, press Enter, or drag it all the way down
+function setList(open){
+  document.body.classList.toggle("nolist",!open);
+  $("split").setAttribute("aria-expanded",open);
+  $("splabel").textContent=open?"Hide members":"Show members";
+  if(!open){boardH(null);$("board").style.removeProperty("--bh");$("board").style.removeProperty("--bm");document.body.classList.remove("biglist");$("biglist").setAttribute("aria-pressed","false");$("biglist").textContent="Bigger list"}
+}
+(function(){const sp=$("split"),b=$("board");let down=false,y0=0,moved=0;
+ sp.addEventListener("pointerdown",e=>{if(e.target.closest("#biglist"))return;down=true;y0=e.clientY;moved=0;sp.setPointerCapture(e.pointerId)});
+ sp.addEventListener("pointermove",e=>{if(!down)return;moved=Math.max(moved,Math.abs(e.clientY-y0));
+  if(document.body.classList.contains("nolist"))return;
+  let h=Math.max(innerWidth<700?0:110,e.clientY-b.getBoundingClientRect().top);if(innerWidth<700&&h<70)h=0;boardH(h)});
+ sp.addEventListener("pointerup",e=>{if(!down)return;down=false;const closed=document.body.classList.contains("nolist");
+  if(moved<5){setList(closed)}
+  else if(closed){if(y0-e.clientY>30)setList(true)}
+  else if(e.clientY>innerHeight-90)setList(false)});
+ sp.addEventListener("keydown",e=>{if(e.target!==sp)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();setList(document.body.classList.contains("nolist"))}});
+ sp.addEventListener("dblclick",()=>boardH(null));
+})();
+
+// Full-cabinet view
+function fit(){
+  if(!inPresent())return;
+  const b=$("board"),W=b.clientWidth-28,H=b.clientHeight-24,rws=boardRows(),G=10;
+  let s=240;
+  for(;s>28;s-=2){
+    const fs=Math.max(10,Math.min(17,s*.12)),c=Math.max(1,Math.floor((W+G)/(s+G)));
+    const n=rws.reduce((a,r)=>a+Math.ceil(r.length/c),0);
+    if(n*(s+fs*2.4+4+fs*2.6+12)<=H)break;
+  }
+  document.documentElement.style.setProperty("--s",s+"px");
+}
+function togglePresent(on){
+  const p=on===undefined?!inPresent():on;
+  document.body.classList.toggle("present",p);
+  $("present").textContent=p?"Back to editing":"View full cabinet";
+  if(p){active=null;renderBoard();requestAnimationFrame(fit)}else{setZoom(zoom);active=ROLES.find(r=>!cabinet[r])||null;renderBoard()}
+}
+$("present").onclick=()=>togglePresent();
+addEventListener("resize",fit);
+
+// Photo size
+let msz=+store.get("msz-v1")||(innerWidth<700?64:76);
+function setMsz(v){msz=v;document.documentElement.style.setProperty("--m",v+"px");$("msz").value=v;store.set("msz-v1",v)}
+$("msz").oninput=e=>setMsz(+e.target.value);
+
+// Wikipedia-style cabinet page
+const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+const fmt=i=>i?new Date(i+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}):"";
+const term=(a,b)=>{const x=fmt(a);if(!b)return x+" – present";const y=fmt(b);return x===y?x:x+" – "+y};
+const joinList=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+const DEPT=["Health and Social Care","Education","Energy Security and Net Zero","Defence","Levelling Up, Housing and Communities","Environment, Food and Rural Affairs","Science, Innovation and Technology","Culture, Media and Sport","Business and Trade","Work and Pensions","Transport"];
+const POST={"Prime Minister":"Prime Minister, First Lord of the Treasury, Minister for the Civil Service, Minister for the Union","First Secretary":"First Secretary of State","Chief Whip":"Chief Whip, Parliamentary Secretary to the Treasury","Leader of the House of Commons":"Leader of the House of Commons, Lord President of the Council","Foreign Secretary":"Secretary of State for Foreign, Commonwealth and Development Affairs","Chancellor of the Duchy of Lancaster":"Chancellor of the Duchy of Lancaster, Minister for the Cabinet Office","Home Secretary":"Secretary of State for the Home Department","Leader of the House of Lords":"Leader of the House of Lords, Lord Privy Seal","Justice":"Secretary of State for Justice, Lord Chancellor","Attorney General":"Attorney General for England and Wales","Women and Equalities":"Minister for Women and Equalities","Northern Ireland Secretary":"Secretary of State for Northern Ireland","Scotland Secretary":"Secretary of State for Scotland","Wales Secretary":"Secretary of State for Wales"};
+const post=r=>r==="First Secretary"&&dpm?"Deputy Prime Minister":POST[r]||(DEPT.includes(r)?"Secretary of State for "+r:r);
+const SHORT={"First Secretary":"First Secretary of State","Health and Social Care":"Health Secretary","Environment, Food and Rural Affairs":"Environment Secretary","Culture, Media and Sport":"Culture Secretary","Women and Equalities":"Minister for Women and Equalities","Business and Trade":"Business Secretary","Energy Security and Net Zero":"Energy Secretary","Levelling Up, Housing and Communities":"Levelling Up Secretary","Science, Innovation and Technology":"Science Secretary"};
+const short=r=>isC(r)?cname(r):r==="First Secretary"&&dpm?"Deputy Prime Minister":SHORT[r]||(/Secretary|Minister|Chancellor|Leader|Chief|General|Prime/.test(r)?r:r+" Secretary");
+const ORDER=["Prime Minister","First Secretary","Chancellor of the Exchequer","Foreign Secretary","Home Secretary","Defence","Justice","Health and Social Care","Education","Business and Trade","Energy Security and Net Zero","Levelling Up, Housing and Communities","Work and Pensions","Transport","Environment, Food and Rural Affairs","Culture, Media and Sport","Science, Innovation and Technology","Northern Ireland Secretary","Scotland Secretary","Wales Secretary","Attorney General","Chancellor of the Duchy of Lancaster","Chief Secretary to the Treasury","Leader of the House of Commons","Leader of the House of Lords","Chief Whip","Women and Equalities","Minister without Portfolio"].concat(ROLES).filter((r,i,a)=>a.indexOf(r)===i);
+
+// Panel manager
+const unCoop=t=>String(t||"").replace(/\s*\(?Co-?op\)?/i,"");
+function fixParty(m){if(m&&/co-?op/i.test(m.party)){m.coop=true;m.party=unCoop(m.party);m.abbr=unCoop(m.abbr)}}
+const PANELS={stats:"sideopen",cust:"custopen",crole:"roleopen",par:"paropen",bbc:"bbcopen"};let popen=[];
+function panel(name){
+  const b=document.body.classList,c=PANELS[name],want=!b.contains(c);
+  b.toggle(c,want);popen=popen.filter(k=>k!==name&&b.contains(PANELS[k]));
+  if(want){popen.push(name);const max=innerWidth<900?1:2;while(popen.length>max)b.remove(PANELS[popen.shift()])}
+  parSync();
+}
+function closeAll(){document.body.classList.remove("menuopen");closePick();endSwap();Object.values(PANELS).forEach(c=>document.body.classList.remove(c));popen=[];parSync()}
+// Composition of Parliament: hemicycle of every member loaded, party table beneath
+let parHouse=1;const coal=new Set(),NOVOTE=/^(Speaker|Sinn F[ée]in)$/;
+const PARTY_ORDER=["Labour","Scottish National Party","Plaid Cymru","Green Party","Liberal Democrat","Alliance","Social Democratic & Labour Party","Independent","Sinn Féin","Speaker","Crossbench","Non-affiliated","Bishops","Conservative","Democratic Unionist Party","Ulster Unionist Party"];
+function arch(n){
+  const R=Math.max(3,Math.round(Math.sqrt(n/2.6))),r0=.44,rs=Array.from({length:R},(_,i)=>r0+(1-r0)*i/(R-1)),tot=rs.reduce((a,b)=>a+b,0);
+  const cnt=rs.map(r=>Math.round(n*r/tot));let d=n-cnt.reduce((a,b)=>a+b,0);for(let i=R-1;d!==0;i=(i+R-1)%R){cnt[i]+=d>0?1:-1;d+=d>0?-1:1}
+  const pts=[];rs.forEach((r,i)=>{const k=cnt[i];for(let j=0;j<k;j++){const t=Math.PI*(1-(k===1?.5:j/(k-1)));pts.push({t,r,x:r*Math.cos(t),y:-r*Math.sin(t)})}});
+  pts.sort((a,b)=>b.t-a.t||a.r-b.r);
+  const rowGap=(1-r0)/(R-1),arcGap=Math.PI*r0/Math.max(1,cnt[0]-1);
+  return{pts,dot:Math.min(rowGap,arcGap)*.46};
+}
+function renderPar(){
+  if(!document.body.classList.contains("paropen"))return;
+  const el=$("par"),sc=el.scrollTop,h=parHouse,list=people[h].filter(m=>!m.secret);
+  const by={};list.forEach(m=>(by[m.party]=by[m.party]||[]).push(m));
+  const rank=q=>{const i=PARTY_ORDER.indexOf(q);return i<0?PARTY_ORDER.indexOf("Conservative")-.5:i};
+  const names=Object.keys(by).sort((a,b)=>rank(a)-rank(b)||by[b].length-by[a].length);
+  const inCab=new Set(Object.values(cabinet).map(m=>m.id)),n=list.length;
+  let svg="",tab="";
+  if(n){
+    const{pts,dot}=arch(n);let k=0;
+    names.forEach(q=>by[q].sort((a,b)=>a.sort.localeCompare(b.sort)).forEach(m=>{const p=pts[k++];
+      svg+=`<circle data-id="${m.id}" cx="${(p.x*100+110).toFixed(2)}" cy="${(p.y*100+108).toFixed(2)}" r="${(dot*100).toFixed(2)}" fill="${esc(m.colour)}"${h===1&&coal.size&&!coal.has(m.party)?' opacity=".2"':""}${inCab.has(m.id)?` stroke="var(--ink)" stroke-width="${Math.max(.8,dot*100*.45).toFixed(2)}"`:""}><title>${esc(m.name)} · ${esc(m.party)}</title></circle>`}));
+    names.forEach(q=>{const c=by[q];tab+=`<tr data-p="${esc(q)}" class="${h===1&&coal.has(q)?"on":""}"><td><span class="sw" style="background:${esc(c[0].colour)}"></span>${esc(q)}</td><td class="n">${c.length}</td><td class="p">${(c.length/n*100).toFixed(1)}%</td></tr>`});
+  }
+  const women=list.filter(m=>m.gender==="F").length,cab=list.filter(m=>inCab.has(m.id)).length;
+  let cb="";
+  if(h===1&&n){
+    const voting=list.filter(m=>!NOVOTE.test(m.party)).length,maj=Math.floor(voting/2)+1,pm=cabinet["Prime Minister"];
+    const seats=[...coal].reduce((a,q)=>a+(by[q]&&!NOVOTE.test(q)?by[q].length:0),0);
+    const msg=!coal.size?"Click parties in the table (or dots to pick MPs) to build a government.":seats>=maj?`${seats} seats · a majority of ${2*seats-voting}`:`${seats} seats · ${maj-seats} short of a majority`;
+    cb=`<div class="coal"><b>Coalition builder</b><div class="meter"><i style="width:${Math.min(100,seats/voting*100).toFixed(1)}%"></i><u style="left:${(maj/voting*100).toFixed(1)}%"></u></div>${msg}<br><span style="color:var(--mute)">${maj} needed to command the House (Speaker and Sinn Féin don’t vote)</span><br>${pm&&by[pm.party]?`<button class="btn" id="coalpm">Use ${esc(pm.party)}</button>`:""}${coal.size?'<button class="btn" id="coalclear">Clear</button>':""}</div>`;
+  }
+  el.innerHTML=`<div class="top"><h2>Composition of Parliament</h2><button class="btn" id="parclose" aria-label="Close">×</button></div>
+  <div class="tabs"><button class="btn" data-h="1" aria-pressed="${h===1}">House of Commons</button><button class="btn" data-h="2" aria-pressed="${h===2}">House of Lords</button></div>
+  ${n?`<svg viewBox="0 0 220 120" role="img" aria-label="Seat chart of the ${h===1?"House of Commons":"House of Lords"}">${svg}<text class="tot" x="110" y="98" text-anchor="middle">${n}</text><text class="sub" x="110" y="108" text-anchor="middle">${h===1?"MPs":"members"}</text></svg>
+  ${cb}<table class="lg">${tab}</table>
+  ${h===1?`<p class="note">${Object.keys(NATIONS).sort((a,b)=>list.filter(m=>nationOf(m)===b).length-list.filter(m=>nationOf(m)===a).length).map(k=>k+" "+list.filter(m=>nationOf(m)===k).length).join(" · ")}</p>`:""}
+  <p class="note">${women} women (${Math.round(women/n*100)}%)${cab?` · <span class="ring"></span>${cab} in your cabinet`:""}</p>`:`<p class="note">${busy[h]?"Loading members from parliament.uk…":"Members for this House haven’t loaded yet."}</p>`}
+  <p class="note">Seats are counted from the members listed on the board, so they reflect the same exclusions.</p>`;
+  el.scrollTop=sc;
+}
+const PW={stats:"min(340px,92vw)",cust:"min(340px,92vw)",crole:"min(340px,92vw)",par:"clamp(360px,44vw,560px)",bbc:"clamp(380px,48vw,640px)"},PEL={stats:"side",cust:"cust",crole:"roles",par:"par",bbc:"bbc"};
+function layoutPanels(){
+  const off=[];
+  ["stats","cust","crole","par","bbc"].forEach(k=>{
+    $(PEL[k]).style.right=innerWidth<900||!off.length?"0":`calc(${off.join(" + ")})`;
+    if(document.body.classList.contains(PANELS[k]))off.push(PW[k]);
+  });
+}
+addEventListener("resize",layoutPanels);
+
+// BBC News style view of the cabinet (date shown as today's day and month in 2019)
+let bbcFilter="all";const bbcOpen=new Set();
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const NEWSROLE=/Secretary|Minister|Chancellor|Leader|Whip|Attorney|Prime|Speaker/;
+const newsTitle=r=>{const l=label(r);return isC(r)||NEWSROLE.test(l)?l:l+" Secretary"};
+const longTitle=r=>isC(r)?label(r):r==="First Secretary"&&dpm?"Deputy Prime Minister":POST[r]||(NEWSROLE.test(r)?r:"Secretary of State for "+r);
+function bbcBlurb(m,roles){
+  const t=roles.map(longTitle),role=t.length>1?t.slice(0,-1).join(", ")+" and "+t[t.length-1]:t[0];
+  let b=`${m.name} serves as ${role}.`;
+  const nat=nationOf(m);
+  if(m.house===2)b+=` A ${m.party} peer, ${m.name} has sat in the House of Lords${m.since?" since "+m.since:""}.`;
+  else b+=` The ${m.party} MP${m.seat?" for "+m.seat+(nat?", in "+nat+",":""):""} has been in the House of Commons${m.since?" since "+m.since:""}.`;
+  return b.replace(",.",".").replace(", has"," has");
+}
+function renderBBC(){
+  const el=$("bbc"),sc=el.scrollTop,d=new Date(),date=`${d.getDate()} ${MONTHS[d.getMonth()]} 2019`;
+  const seen=new Map();
+  ROLES.concat(CK()).forEach(r=>{const m=cabinet[r];if(!m)return;if(!seen.has(m.id))seen.set(m.id,{m,roles:[]});seen.get(m.id).roles.push(r)});
+  const all=[...seen.values()],pm=cabinet["Prime Minister"];
+  const list=all.filter(x=>bbcFilter==="all"||(bbcFilter==="mps"?x.m.house!==2:x.m.house===2));
+  const nm=pm?pm.name:"your";
+  el.innerHTML=`<div class="b1"><span class="logo" aria-hidden="true"><i>B</i><i>B</i><i>C</i></span><b></b><button type="button" id="bbcclose" aria-label="Close news view">Close</button></div>
+  <div class="nbar">NEWS</div><div class="nav"><span>Home</span><span>UK</span><span>World</span><span>Business</span><span class="on">Politics</span></div>
+  <div class="sub"><span>Politics</span><span>Parliaments</span></div>
+  <div class="art"><h1>Who’s in ${pm?esc(nm)+"’s":"your"} cabinet?</h1>
+  <p class="by">By the Visual Journalism team<small>BBC News</small></p>
+  <div class="dt">${date}<br>Updated ${date}</div>
+  <p class="intro">${pm?`Prime Minister ${esc(pm.name)} has announced a new cabinet.`:"The Prime Minister has yet to be chosen."}</p>
+  <p class="intro2">Tap or click on a person in our interactive guide below to learn more about them and their role in government.</p>
+  <h2>${pm?esc(pm.name)+"’s":"Your"} cabinet</h2><p class="tap">Tap on a photo to read more</p>
+  <div class="fl" role="group" aria-label="Filter"><button type="button" data-f="all" aria-pressed="${bbcFilter==="all"}">All</button><button type="button" data-f="mps" aria-pressed="${bbcFilter==="mps"}">MPs</button><button type="button" data-f="lords" aria-pressed="${bbcFilter==="lords"}">Lords</button></div>
+  ${list.length?`<div class="grid">${list.map(({m,roles})=>{const o=bbcOpen.has(m.id);return`<div class="card" data-id="${m.id}"><button type="button" class="ph" aria-label="${esc(m.name)}: read more"><img alt="" src="${esc(thumb(m.id))}"></button><div class="tx"><p class="n">${esc(m.name)}</p><p class="r">${esc(roles.map(newsTitle).join(" · "))}</p><button type="button" class="more" aria-expanded="${o}">${o?"Show less":"Read more"}</button><p class="d"${o?"":" hidden"}>${esc(bbcBlurb(m,roles))}</p></div></div>`}).join("")}</div>`:`<p class="empty">${all.length?"Nobody to show here.":"Add people to your cabinet and they will appear here."}</p>`}
+  <p class="fine">A news-style view of your own cabinet. Not an official BBC page.</p></div>`;
+  el.scrollTop=sc;
+}
+$("bbc").addEventListener("click",e=>{
+  if(e.target.closest("#bbcclose")){document.body.classList.remove("bbcopen");popen=popen.filter(k=>k!=="bbc");parSync();return}
+  const f=e.target.closest("[data-f]");if(f){bbcFilter=f.dataset.f;renderBBC();return}
+  const c=e.target.closest(".card");if(c&&e.target.closest(".ph,.more")){const id=+c.dataset.id;bbcOpen.has(id)?bbcOpen.delete(id):bbcOpen.add(id);renderBBC()}
+});
+function parSync(){const o=document.body.classList.contains("paropen"),c=document.body.classList.contains("custopen"),rl=document.body.classList.contains("roleopen");$("rolebtn").setAttribute("aria-expanded",rl);$("parbtn").setAttribute("aria-expanded",o);$("custbtn").setAttribute("aria-expanded",c);$("bbcbtn").setAttribute("aria-expanded",document.body.classList.contains("bbcopen"));layoutPanels();if(document.body.classList.contains("bbcopen"))renderBBC();if(c)openCust();if(rl)renderRoles();if(o){renderPar();if(!people[parHouse].length&&!busy[parHouse])loadHouse(parHouse)}}
+$("par").addEventListener("click",e=>{
+  if(e.target.closest("#parclose")){document.body.classList.remove("paropen");popen=popen.filter(k=>k!=="par");parSync();return}
+  const t=e.target.closest("[data-h]");if(t){parHouse=+t.dataset.h;parSync();return}
+  if(e.target.closest("#coalclear")){coal.clear();renderPar();return}
+  if(e.target.closest("#coalpm")){const pm=cabinet["Prime Minister"];if(pm){coal.clear();coal.add(pm.party);renderPar()}return}
+  const row=e.target.closest("tr[data-p]");if(row&&parHouse===1){const q=row.dataset.p;coal.has(q)?coal.delete(q):coal.add(q);renderPar();return}
+  const dot=e.target.closest("circle[data-id]");if(dot&&byId[dot.dataset.id]){const role=active||ROLES.find(r=>!cabinet[r]);if(role)assign(role,byId[dot.dataset.id])}
+});
+// Random cabinet: a random Prime Minister if none is picked, then mostly from their party
+$("randcab").onclick=()=>{
+  if(!people[1].length)return;
+  const pick=a=>a[Math.floor(Math.random()*a.length)],pool=h=>{const u=new Set(Object.values(cabinet).map(m=>m.id));return people[h].filter(m=>!m.secret&&!u.has(m.id))};
+  if(!cabinet["Prime Minister"]){const c=pool(1);if(c.length)assign("Prime Minister",pick(c))}
+  const party=cabinet["Prime Minister"]&&cabinet["Prime Minister"].party;
+  ROLES.filter(r=>!cabinet[r]).forEach(r=>{
+    let c=pool(r==="Leader of the House of Lords"&&people[2].length?2:1);
+    if(party&&Math.random()<.85){const own=c.filter(m=>m.party===party);if(own.length)c=own}
+    if(c.length)assign(r,pick(c))});
+};
+// Share link: the cabinet lives in the #c= part of the address
+let pending=[];
+try{const m=/(?:^|[#&])c=([^&]*)/.exec(location.hash);if(m){pending=m[1].split(",").map(x=>x.split(":").map(Number)).filter(q=>q.length===2&&ROLES[q[0]]&&q[1]);if(pending.length)cabinet={}}}catch(e){}
+function applyShare(){if(!pending.length)return;pending=pending.filter(([i,id])=>{const m=byId[id];if(!m)return true;assign(ROLES[i],m);return false})}
+$("share").onclick=async()=>{
+  const c=ROLES.map((r,i)=>cabinet[r]&&!cabinet[r].custom?i+":"+cabinet[r].id:null).filter(Boolean).join(","),url=location.href.split("#")[0]+"#c="+c,b=$("share");
+  if(isMob()&&navigator.share){try{await navigator.share({title:"My cabinet",url})}catch(e){}return}
+  try{await navigator.clipboard.writeText(url);b.textContent="Link copied"}catch(e){prompt("Copy this link:",url);b.textContent="Share link"}
+  setTimeout(()=>b.textContent="Share link",1800);
+};
+
+// Custom members: stored separately in this browser only. They are never added to people[], so every
+// count, chart, filter total, party list and random pick works exactly as before.
+const BLANK="data:image/svg+xml;utf8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 40"><rect width="30" height="40" fill="#2b2b2b"/><circle cx="15" cy="15" r="6" fill="#666"/><ellipse cx="15" cy="38" rx="13" ry="14" fill="#666"/></svg>');
+let customs=store.get("custom-parl-v1");if(!Array.isArray(customs))customs=[];
+let cphoto="";
+const saveCust=()=>store.set("custom-parl-v1",customs);
+function customHits(){
+  const toks=$("q").value.toLowerCase().split(/\s+/).filter(Boolean);
+  if(!toks.length||!customs.length)return[];
+  const h=+$("house").value,p=$("party").value,g=$("gender").value,rg=$("region").value,l=$("letter").value,hide=$("hide").checked,used=new Set(Object.values(cabinet).map(m=>m.id));
+  return customs.filter(m=>m.house===h&&(!p||m.party===p)&&(!g||m.gender===g)&&(!rg||nationOf(m)===rg)&&(!l||surname(m).toUpperCase().startsWith(l))&&(!hide||!used.has(m.id))&&
+    toks.every(t=>(m.name+" "+m.seat+" "+m.party+" custom").toLowerCase().includes(t)));
+}
+$("cust").innerHTML=`<div class="top"><h2>Custom members</h2><button class="btn" id="cclose" aria-label="Close custom members">Close</button></div>
+<p class="note">Add your own MP or peer. They are kept completely separate: never counted in the member totals, Parliament chart, party lists or random picks. They only appear here, and in the main members list when you search for them by name. Type a real parliamentarian’s name and their photo, house, party, constituency and start year are filled in from parliament.uk.</p>
+<form id="cform" autocomplete="off">
+ <input type="hidden" id="cid">
+ <label>Name<input id="cname" required maxlength="60" placeholder="e.g. Jane Smith"></label><div id="csug" class="csug" aria-live="polite"></div>
+ <label>House<select id="chouse"><option value="1">House of Commons</option><option value="2">House of Lords</option></select></label>
+ <label>Party<input id="cparty" list="cparties" maxlength="50" placeholder="Pick one or type your own"></label><datalist id="cparties"></datalist>
+ <label>Party colour<input type="color" id="ccolour" value="#888888"></label>
+ <label>Constituency or title<input id="cseat" maxlength="60" placeholder="e.g. Doncaster North"></label>
+ <label>Gender<select id="cgender"><option value="M">Man</option><option value="F">Woman</option><option value="">Other / not stated</option></select></label>
+ <label>Nation<select id="cnation"><option value="">Work out from constituency</option><option>England</option><option>Scotland</option><option>Wales</option><option>Northern Ireland</option></select></label>
+ <label>In the House since (year, optional)<input id="csince" type="number" min="1900" max="2100"></label>
+ <label>Photo (optional)<input id="cphoto" type="file" accept="image/*"></label>
+ <div class="curl"><button type="button" class="btn" id="cfind">Find photos online</button><input type="url" id="curl" placeholder="…or paste an image link" aria-label="Image link"><button type="button" class="btn" id="curlgo">Use</button></div>
+ <div id="cphotos" class="cph" aria-live="polite"></div>
+ <div class="cpv"><img id="cpv" alt="Photo preview" src="${BLANK}"><button type="button" class="btn" id="cnophoto">Remove photo</button></div>
+ <div class="cbtns"><button class="btn" type="submit" id="csave">Add member</button><button class="btn" type="button" id="ccancel" hidden>Cancel edit</button></div>
+</form>
+<h3>Your custom members</h3>
+<input type="search" id="cq" placeholder="Search custom members" aria-label="Search custom members" style="width:100%;margin-bottom:6px">
+<div id="clist"></div>`;
+const cpvSync=()=>{$("cpv").src=cphoto||BLANK};
+function partyColours(){const o={};[1,2].forEach(h=>people[h].forEach(m=>{if(!m.secret&&!o[m.party])o[m.party]=m.colour}));customs.forEach(m=>{if(!o[m.party])o[m.party]=m.colour});return o}
+function fillParties(){$("cparties").innerHTML=Object.keys(partyColours()).sort().map(p=>`<option value="${esc(p)}">`).join("")}
+function resetCForm(){lkTok++;phTok++;$("cphotos").innerHTML="";$("csug").innerHTML="";$("cform").reset();$("cid").value="";cphoto="";cpvSync();$("ccolour").value="#888888";$("csave").textContent="Add member";$("ccancel").hidden=true}
+function openCust(){fillParties();renderCust()}
+function renderCust(){
+  const q=$("cq").value.toLowerCase().split(/\s+/).filter(Boolean),used=new Set(Object.values(cabinet).map(m=>m.id));
+  const items=customs.filter(m=>q.every(t=>(m.name+" "+m.party+" "+m.seat).toLowerCase().includes(t)));
+  $("clist").innerHTML=items.length?items.map(m=>`<div class="cu-row${used.has(m.id)?" used":""}" data-id="${m.id}" style="--c:${esc(m.colour)}">
+    <div class="cu-main" tabindex="0" role="button" draggable="true" data-id="${m.id}" aria-label="Add ${esc(m.name)} to the cabinet"><img alt="" src="${esc(thumb(m.id))}"><div class="cu-t"><b>${esc(m.name)}</b><span>${esc(m.party)} · ${m.house===2?"Lords":"Commons"}${m.seat?" · "+esc(m.seat):""}</span></div></div>
+    <button class="btn" data-act="edit" aria-label="Edit ${esc(m.name)}">Edit</button><button class="btn" data-act="del" aria-label="Delete ${esc(m.name)}">Delete</button></div>`).join(""):
+    `<p class="note">${customs.length?"No matches.":"None yet. Add one above, then click them to place them in the selected role."}</p>`;
+}
+$("cparty").addEventListener("change",()=>{const c=partyColours()[$("cparty").value.trim()];if(c&&/^#[0-9a-f]{6}$/i.test(c))$("ccolour").value=c});
+$("cphoto").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const fr=new FileReader();
+  fr.onload=()=>{const im=new Image();im.onload=()=>{
+    const w=Math.min(240,im.width),c=document.createElement("canvas");c.width=w;c.height=Math.max(1,Math.round(im.height*w/im.width));
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);cphoto=c.toDataURL("image/jpeg",.82);cpvSync()};im.src=fr.result};
+  fr.readAsDataURL(f);
+};
+let lkTimer,lkTok=0,lkRes=[];
+const norm2=s=>String(s||"").toLowerCase().replace(/[^a-z0-9 ]/g,"").replace(/\s+/g," ").trim();
+async function photoData(url){
+  try{
+    const r=await fetch(url);if(!r.ok)return"";
+    const b=await r.blob();
+    const d=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(b)});
+    const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=d});
+    const w=Math.min(240,im.width),c=document.createElement("canvas");c.width=w;c.height=Math.max(1,Math.round(im.height*w/im.width));
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.82);
+  }catch(e){return url}
+}
+async function applyMember(m){
+  const tok=++lkTok,box=$("csug"),pu=`${API}/${m.id}/Thumbnail`;
+  $("cname").value=m.name;$("chouse").value=String(m.house===2?2:1);$("cparty").value=m.party;
+  $("ccolour").value=/^#[0-9a-f]{6}$/i.test(m.colour)?m.colour:"#888888";
+  $("cseat").value=m.seat||"";$("cgender").value=m.gender==="F"?"F":m.gender==="M"?"M":"";$("cnation").value=m.nation||"";$("csince").value=m.since||"";
+  cphoto=pu;cpvSync();$("cphoto").value="";
+  box.innerHTML=`<span>Filled in from parliament.uk: ${esc(m.name)}</span>`;
+  // re-read party and seat as they stood in the 2019-24 Parliament, like the main lists do
+  try{
+    const r=await getJSON(`${API}/${m.id}?detailsForDate=${REF}`,2),v=r&&(r.value||r);
+    if(tok===lkTok&&v&&v.latestParty){
+      const n=norm(v),hm=v.latestHouseMembership||{};
+      $("cparty").value=n.party;if(/^#[0-9a-f]{6}$/i.test(n.colour))$("ccolour").value=n.colour;
+      if(m.house&&hm.house===m.house){if(n.seat)$("cseat").value=n.seat;if(n.since)$("csince").value=n.since}
+    }
+  }catch(e){}
+  const p=await photoData(pu);
+  if(tok===lkTok){cphoto=p;cpvSync()}
+}
+async function lookupName(){
+  const q=$("cname").value.trim(),box=$("csug");
+  if($("cid").value||q.length<3){if(!$("cid").value)box.innerHTML="";return}
+  const tok=++lkTok;box.innerHTML="<span>Looking up on parliament.uk…</span>";
+  let r;
+  try{r=await getJSON(`${API}/Search?Name=${encodeURIComponent(q)}&skip=0&take=6`,2)}
+  catch(e){if(tok===lkTok)box.innerHTML="<span>Couldn’t reach parliament.uk. Fill the details in by hand.</span>";return}
+  if(tok!==lkTok||$("cid").value)return;
+  lkRes=(r.items||[]).map(x=>norm(x.value));
+  if(!lkRes.length){box.innerHTML="<span>No match on parliament.uk. Fill the details in by hand.</span>";return}
+  const exact=lkRes.filter(m=>norm2(m.name)===norm2(q));
+  if(exact.length===1){applyMember(exact[0]);return}
+  box.innerHTML="<span>Tap a match to fill in photo, seat and start year:</span>"+lkRes.map((m,i)=>`<button type="button" data-i="${i}"><img alt="" loading="lazy" src="${API}/${m.id}/Thumbnail"><span><b>${esc(m.name)}</b>${esc(m.party)} · ${m.house===2?"Lords":"Commons"}${m.seat?" · "+esc(m.seat):""}</span></button>`).join("");
+}
+$("cname").addEventListener("input",()=>{clearTimeout(lkTimer);lkTimer=setTimeout(lookupName,500)});
+$("csug").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(b&&lkRes[+b.dataset.i])applyMember(lkRes[+b.dataset.i])});
+let phTok=0,phRes=[];
+const IMGOK=/\.(jpe?g|png|webp|gif)(\?|$)/i;
+async function wikiJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+async function findPhotos(){
+  const q=$("cname").value.trim(),box=$("cphotos");
+  if(!q){box.innerHTML="<span>Type a name first.</span>";return}
+  const tok=++phTok;box.innerHTML="<span>Searching Wikipedia and Wikimedia Commons…</span>";
+  const e=encodeURIComponent(q),base="?action=query&format=json&origin=*&";
+  const jobs=[
+    wikiJSON("https://en.wikipedia.org/w/api.php"+base+`generator=search&gsrsearch=${e}&gsrlimit=8&prop=pageimages&piprop=thumbnail&pithumbsize=300&pilimit=8`).then(d=>Object.values((d.query||{}).pages||{}).sort((a,b)=>a.index-b.index).filter(x=>x.thumbnail).map(x=>({src:x.thumbnail.source,label:x.title,from:"Wikipedia"}))),
+    wikiJSON("https://commons.wikimedia.org/w/api.php"+base+`generator=search&gsrnamespace=6&gsrsearch=${e}&gsrlimit=10&prop=imageinfo&iiprop=url&iiurlwidth=300`).then(d=>Object.values((d.query||{}).pages||{}).sort((a,b)=>a.index-b.index).filter(x=>x.imageinfo&&IMGOK.test(x.imageinfo[0].url)).map(x=>({src:x.imageinfo[0].thumburl||x.imageinfo[0].url,label:x.title.replace(/^File:/,"").replace(/\.\w+$/,""),from:"Commons"})))
+  ];
+  const got=await Promise.allSettled(jobs);
+  if(tok!==phTok)return;
+  const seen=new Set();phRes=[];
+  got.forEach(g=>{if(g.status==="fulfilled")g.value.forEach(x=>{if(!seen.has(x.src)){seen.add(x.src);phRes.push(x)}})});
+  if(!phRes.length){box.innerHTML=got.every(g=>g.status==="rejected")?"<span>Couldn’t reach Wikipedia. You can still upload a file or paste an image link.</span>":"<span>No photos found. Try the full name, upload a file, or paste an image link.</span>";return}
+  box.innerHTML="<span>Tap a photo to use it. Check each image’s licence before sharing your cabinet publicly.</span>"+phRes.map((x,i)=>`<button type="button" data-i="${i}" title="${esc(x.label)}"><img alt="" loading="lazy" src="${esc(x.src)}"><small>${esc(x.label)}<br>${x.from}</small></button>`).join("");
+}
+async function usePhoto(url){
+  if(!/^https?:\/\//i.test(url))return;
+  const box=$("cphotos"),tok=++phTok;
+  box.innerHTML="<span>Fetching photo…</span>";
+  const p=await photoData(url);
+  if(tok!==phTok)return;
+  if(!p){box.innerHTML="<span>Couldn’t load that image.</span>";return}
+  cphoto=p;cpvSync();$("cphoto").value="";box.innerHTML="<span>Photo set.</span>";
+}
+$("cfind").onclick=findPhotos;
+$("cphotos").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(b&&phRes[+b.dataset.i])usePhoto(phRes[+b.dataset.i].src)});
+$("curlgo").onclick=()=>usePhoto($("curl").value.trim());
+$("curl").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();usePhoto($("curl").value.trim())}});
+$("cnophoto").onclick=()=>{cphoto="";$("cphoto").value="";cpvSync()};
+$("ccancel").onclick=resetCForm;
+$("cq").addEventListener("input",renderCust);
+$("cform").addEventListener("submit",e=>{
+  e.preventDefault();
+  const name=$("cname").value.trim();if(!name)return;
+  let id=+$("cid").value;if(!id){id=-Date.now();while(byId[id]||customs.some(m=>m.id===id))id--}
+  const parts=name.split(/\s+/);
+  const data={id,custom:true,name,sort:parts.length>1?parts[parts.length-1]+", "+parts.slice(0,-1).join(" "):name,gender:$("cgender").value,
+    party:$("cparty").value.trim()||"Independent",abbr:"",coop:false,colour:$("ccolour").value,seat:$("cseat").value.trim(),
+    house:+$("chouse").value,since:+$("csince").value||null,photo:cphoto,nation:$("cnation").value};
+  const i=customs.findIndex(m=>m.id===id);
+  if(i>=0)customs[i]=data;else customs.push(data);
+  byId[id]=customs[i>=0?i:customs.length-1];
+  let inCab=false;
+  ROLES.concat(CK()).forEach(r=>{if(cabinet[r]&&cabinet[r].id===id){Object.assign(cabinet[r],data);inCab=true}});
+  saveCust();if(inCab)store.set("cabinet-2019-v1",cabinet);
+  resetCForm();fillParties();renderCust();
+  if(inCab)renderBoard();else render();
+});
+function pickCustom(row){
+  const m=customs.find(x=>x.id===+row.dataset.id),role=active||ROLES.find(r=>!cabinet[r]);
+  if(m&&role)assign(role,m);
+}
+$("clist").addEventListener("click",e=>{
+  const row=e.target.closest(".cu-row");if(!row)return;
+  const id=+row.dataset.id,m=customs.find(x=>x.id===id);if(!m)return;
+  const act=e.target.closest("[data-act]");
+  if(act&&act.dataset.act==="edit"){
+    $("cid").value=id;$("cname").value=m.name;$("chouse").value=m.house;$("cparty").value=m.party;$("ccolour").value=m.colour;
+    $("cseat").value=m.seat;$("cgender").value=m.gender;$("cnation").value=m.nation||"";$("csince").value=m.since||"";cphoto=m.photo||"";cpvSync();$("cphoto").value="";
+    $("csave").textContent="Save changes";$("ccancel").hidden=false;$("cname").focus();
+  }else if(act&&act.dataset.act==="del"){
+    const roles=ROLES.concat(CK()).filter(r=>cabinet[r]&&cabinet[r].id===id);
+    if(!confirm(`Delete ${m.name}?`+(roles.length?" They will also be removed from your cabinet.":"")))return;
+    roles.forEach(r=>delete cabinet[r]);
+    customs=customs.filter(x=>x.id!==id);delete byId[id];
+    saveCust();store.set("cabinet-2019-v1",cabinet);
+    if($("cid").value==id)resetCForm();
+    renderCust();renderBoard();
+  }else if(e.target.closest(".cu-main"))pickCustom(row);
+});
+$("clist").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("cu-main")){e.preventDefault();pickCustom(e.target.closest(".cu-row"))}});
+$("clist").addEventListener("dragstart",e=>{const d=e.target.closest(".cu-main");if(d)e.dataTransfer.setData("text/plain",d.dataset.id)});
+$("cclose").onclick=()=>{document.body.classList.remove("custopen");popen=popen.filter(k=>k!=="cust");parSync()};
+$("custbtn").onclick=()=>panel("cust");
+
+// Custom cabinet roles: extra slots below the built-in board. They are never part of ROLES, so the
+// "filled" count, Random cabinet, auto-advance between posts and share links behave exactly as before.
+let croles=store.get("custom-roles-v1");if(!Array.isArray(croles))croles=[];
+const saveRoles=()=>store.set("custom-roles-v1",croles);
+const CK=()=>croles.map(r=>"custom:"+r.id);
+const isC=r=>String(r).indexOf("custom:")===0;
+const cname=r=>{const c=croles.find(x=>"custom:"+x.id===r);return c?c.name:"Custom role"};
+function boardRows(){const k=CK(),rows=LAYOUT.slice();for(let i=0;i<k.length;i+=9)rows.push(k.slice(i,i+9));return rows}
+$("roles").innerHTML=`<div class="top"><h2>Custom roles</h2><button class="btn" id="rclose" aria-label="Close custom roles">Close</button></div>
+<p class="note">Add your own cabinet posts, such as “Minister for Fun”. They appear as extra slots at the bottom of the board. The built-in posts, the filled count, Random cabinet and share links are not affected.</p>
+<form id="rform" autocomplete="off">
+ <input type="hidden" id="rid">
+ <label>Role title<input id="rname" required maxlength="50" placeholder="e.g. Minister for Fun"></label>
+ <div class="cbtns"><button class="btn" type="submit" id="rsave">Add role</button><button class="btn" type="button" id="rcancel" hidden>Cancel edit</button></div>
+</form>
+<h3>Your custom roles</h3>
+<div id="rlist"></div>
+<p class="note">Click a role to select it, then click a member or custom member to fill it. Drag works too.</p>`;
+function resetRForm(){$("rform").reset();$("rid").value="";$("rsave").textContent="Add role";$("rcancel").hidden=true}
+function renderRoles(){
+  if(!document.body.classList.contains("roleopen"))return;
+  const keys=CK();
+  $("rlist").innerHTML=keys.length?croles.map((c,i)=>{const k=keys[i],m=cabinet[k];
+    return `<div class="cu-row rl-row${active===k?" on":""}" data-i="${i}" data-k="${esc(k)}">
+    <div class="cu-main" tabindex="0" role="button" aria-label="Select ${esc(c.name)}"><div class="cu-t"><b>${esc(c.name)}</b><span>${m?esc(m.name)+" · "+esc(m.party):"Empty"}</span></div></div>
+    <div class="rl-btns"><button class="btn" data-act="up" aria-label="Move ${esc(c.name)} earlier"${i?"":" disabled"}>↑</button><button class="btn" data-act="down" aria-label="Move ${esc(c.name)} later"${i<keys.length-1?"":" disabled"}>↓</button><button class="btn" data-act="edit" aria-label="Rename ${esc(c.name)}">Edit</button><button class="btn" data-act="del" aria-label="Delete ${esc(c.name)}">Delete</button></div></div>`}).join(""):
+    '<p class="note">None yet. Add one above.</p>';
+}
+$("rform").addEventListener("submit",e=>{
+  e.preventDefault();
+  const name=$("rname").value.trim();if(!name)return;
+  const id=$("rid").value;
+  if(id){const c=croles.find(x=>String(x.id)===id);if(c)c.name=name}
+  else{let n=Date.now();while(croles.some(x=>x.id===n))n++;croles.push({id:n,name});active="custom:"+n}
+  saveRoles();resetRForm();renderBoard();
+});
+$("rcancel").onclick=resetRForm;
+$("rlist").addEventListener("click",e=>{
+  const row=e.target.closest(".rl-row");if(!row)return;
+  const i=+row.dataset.i,c=croles[i],k=row.dataset.k;if(!c)return;
+  const act=e.target.closest("[data-act]");
+  if(!act){if(e.target.closest(".cu-main")){active=active===k?null:k;renderBoard()}return}
+  if(act.dataset.act==="edit"){$("rid").value=c.id;$("rname").value=c.name;$("rsave").textContent="Save changes";$("rcancel").hidden=false;$("rname").focus()}
+  else if(act.dataset.act==="up"&&i>0){[croles[i-1],croles[i]]=[croles[i],croles[i-1]];saveRoles();renderBoard()}
+  else if(act.dataset.act==="down"&&i<croles.length-1){[croles[i+1],croles[i]]=[croles[i],croles[i+1]];saveRoles();renderBoard()}
+  else if(act.dataset.act==="del"){
+    if(!confirm(`Delete the role “${c.name}”?`+(cabinet[k]?` ${cabinet[k].name} will be removed from it.`:"")))return;
+    delete cabinet[k];croles.splice(i,1);if(active===k)active=null;
+    if($("rid").value===String(c.id))resetRForm();
+    saveRoles();store.set("cabinet-2019-v1",cabinet);renderBoard();
+  }
+});
+$("rlist").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("cu-main")){e.preventDefault();e.target.click()}});
+$("rclose").onclick=()=>{document.body.classList.remove("roleopen");popen=popen.filter(k=>k!=="crole");parSync()};
+$("rolebtn").onclick=()=>panel("crole");
+
+// Full screen button: only shown when the page is embedded (e.g. itch.io) and the host allows full screen
+(function(){
+  const b=$("fsbtn"),de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,
+    can=document.fullscreenEnabled||document.webkitFullscreenEnabled,on=()=>document.fullscreenElement||document.webkitFullscreenElement;
+  let framed=false;try{framed=window.self!==window.top}catch(e){framed=true}
+  if(!framed||!can||!req)return;
+  b.hidden=false;
+  const sync=()=>{b.textContent=on()?"Exit full screen":"Full screen";b.setAttribute("aria-pressed",!!on())};
+  b.onclick=()=>{
+    if(on()){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}
+    else{const r=req.call(de);if(r&&r.catch)r.catch(()=>{})}
+  };
+  document.addEventListener("fullscreenchange",sync);document.addEventListener("webkitfullscreenchange",sync);sync();
+})();
+
+function boardH(h){
+  const b=$("board"),bc=document.body.classList,bt=$("biglist");
+  if(h==null){b.style.removeProperty("--bh");b.style.removeProperty("--bm")}
+  else{b.style.setProperty("--bh",h+"px");b.style.setProperty("--bm","none")}
+  const z=h===0;bc.toggle("boardmin",z);bc.toggle("biglist",z);bt.setAttribute("aria-pressed",z);bt.textContent=z?"Show board":"Bigger list";
+}
+// Pull-up sheet: swipe the member list upwards and the board folds away until the list reaches the top;
+// swipe down while the list is at its start and the board slides back
+(function(){
+  const L=$("list"),B=$("board");let y0=0,h0=0,top0=false,on=false,full=0,cur=0;
+  const ok=()=>innerWidth<=760&&!inPresent()&&!document.body.classList.contains("nolist");
+  L.addEventListener("touchstart",e=>{
+    on=ok()&&e.touches.length===1;if(!on)return;
+    y0=e.touches[0].clientY;h0=cur=B.getBoundingClientRect().height;top0=L.scrollTop<=0;
+    full=Math.max(h0,Math.min(B.scrollHeight,innerHeight*.4));
+  },{passive:true});
+  L.addEventListener("touchmove",e=>{
+    if(!on)return;
+    const dy=y0-e.touches[0].clientY;
+    if(dy>0&&h0>0){cur=Math.max(0,h0-dy)}
+    else if(dy<0&&top0&&h0<full){cur=Math.min(full,h0-dy)}
+    else return;
+    if(e.cancelable)e.preventDefault();
+    boardH(cur<8?0:cur);
+  },{passive:false});
+  const end=()=>{
+    if(!on)return;on=false;
+    if(cur===h0)return;
+    if(cur<full/2)boardH(0);else boardH(null);
+  };
+  L.addEventListener("touchend",end,{passive:true});L.addEventListener("touchcancel",end,{passive:true});
+})();
+// Bigger list: shrink the board to a thin strip so the members list gets almost the whole screen
+function bigSync(on){
+  const b=$("board"),bt=$("biglist");
+  document.body.classList.toggle("biglist",on);bt.setAttribute("aria-pressed",on);bt.textContent=on?"Show board":"Bigger list";
+  boardH(on?0:null);
+}
+$("biglist").onclick=()=>{if(document.body.classList.contains("nolist"))setList(true);bigSync(!document.body.classList.contains("biglist"))};
+// Members list: load more cards as you scroll; on phones the search bar tucks away on the way down and returns on the way up
+(function(){const L=$("list");let lastY=0;
+  L.addEventListener("scroll",()=>{
+    const y=L.scrollTop;
+    if(shown<rows.length&&y+L.clientHeight>L.scrollHeight-900)more(CHUNK);
+    const dy=y-lastY,bc=document.body.classList;
+    if(y<60){bc.remove("toolshide");lastY=y;return}
+    if(Math.abs(dy)>12){
+      if(dy>0&&!bc.contains("filtopen")&&document.activeElement!==$("q"))bc.add("toolshide");
+      else if(dy<0)bc.remove("toolshide");
+      lastY=y;
+    }
+  },{passive:true});
+})();
+$("filtbtn").onclick=()=>{const o=document.body.classList.toggle("filtopen");$("filtbtn").setAttribute("aria-expanded",o)};
+// ===== Post picker: matching, voice parsing, recommendations =====
+const TITLEW=new Set(["mr","mrs","ms","miss","dr","sir","dame","lord","lady","baroness","baron","viscount","earl","countess","duke","prof","rev","rt","hon","mp","the","of","for"]);
+const fold=s=>String(s==null?"":s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const toks=s=>fold(s).split(" ").filter(t=>t&&!TITLEW.has(t));
+const tokC=new Map(),seatC=new Map();
+const toksOf=m=>{let t=tokC.get(m.id);if(!t||t.n!==m.name){t={n:m.name,v:toks(m.name)};tokC.set(m.id,t)}return t.v};
+const seatToks=m=>{let t=seatC.get(m.id);if(!t||t.n!==m.seat){t={n:m.seat,v:toks(m.seat)};seatC.set(m.id,t)}return t.v};
+function lev(a,b){
+  if(a===b)return 0;const al=a.length,bl=b.length;if(Math.abs(al-bl)>2)return 3;
+  let p=Array.from({length:bl+1},(_,i)=>i);
+  for(let i=1;i<=al;i++){const c=[i];for(let j=1;j<=bl;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}
+  return p[bl];
+}
+function sdx(s){
+  s=s.toUpperCase().replace(/[^A-Z]/g,"");if(!s)return"";
+  const c={B:1,F:1,P:1,V:1,C:2,G:2,J:2,K:2,Q:2,S:2,X:2,Z:2,D:3,T:3,L:4,M:5,N:5,R:6};
+  let o=s[0],p=c[s[0]]||0;
+  for(let i=1;i<s.length&&o.length<4;i++){const d=c[s[i]]||0;if(d&&d!==p)o+=d;if(s[i]!=="H"&&s[i]!=="W")p=d}
+  return(o+"000").slice(0,4);
+}
+function tokSim(q,n){
+  if(q===n)return 1;
+  if(q.length>=3&&n.startsWith(q))return .92;
+  if(n.length>=4&&q.startsWith(n))return .85;
+  if(q.length>=4&&n.length>=4){
+    const d=lev(q,n);
+    if(d<=1)return .78;
+    if(d<=2&&q.length>=7)return .62;
+    if(sdx(q)===sdx(n))return .6;
+  }
+  return 0;
+}
+function findMembers(text,limit,pool){
+  const qt=toks(text);if(!qt.length)return[];
+  const out=[],all=pool||people[1].concat(people[2],customs);
+  for(const m of all){
+    const nt=toksOf(m);let sum=0,hit=0;
+    for(const q of qt){
+      let b=0;for(const n of nt){const s=tokSim(q,n);if(s>b)b=s;if(b===1)break}
+      if(b<.6){for(const n of seatToks(m)){const s=tokSim(q,n)*.85;if(s>b)b=s}}
+      if(b>=.6){sum+=b;hit++}
+    }
+    if(!hit)continue;
+    const sc=sum/qt.length;
+    if(sc>=.6)out.push({m,score:sc});
+  }
+  out.sort((a,b)=>b.score-a.score||(a.m.house||1)-(b.m.house||1)||(a.m.since||9999)-(b.m.since||9999));
+  return out.slice(0,limit||8);
+}
+const ROLE_AL=[
+ ["Prime Minister",["prime minister","pm"]],
+ ["First Secretary",["first secretary","deputy prime minister","deputy pm","deputy prime"]],
+ ["Chancellor of the Duchy of Lancaster",["chancellor of the duchy of lancaster","duchy of lancaster","chancellor of the duchy","cabinet office"]],
+ ["Chancellor of the Exchequer",["chancellor of the exchequer","exchequer","chancellor"]],
+ ["Chief Secretary to the Treasury",["chief secretary to the treasury","chief secretary","treasury"]],
+ ["Health and Social Care",["health and social care","health secretary","health"]],
+ ["Chief Whip",["chief whip","whip"]],
+ ["Leader of the House of Commons",["leader of the house of commons","leader of the commons","commons leader"]],
+ ["Leader of the House of Lords",["leader of the house of lords","leader of the lords","lords leader"]],
+ ["Foreign Secretary",["foreign secretary","foreign office","foreign"]],
+ ["Home Secretary",["home secretary","home office","home"]],
+ ["Minister without Portfolio",["minister without portfolio","without portfolio"]],
+ ["Education",["education secretary","education"]],
+ ["Energy Security and Net Zero",["energy security and net zero","net zero","energy"]],
+ ["Defence",["defence secretary","defense secretary","defence","defense"]],
+ ["Levelling Up, Housing and Communities",["levelling up","leveling up","housing","communities"]],
+ ["Northern Ireland Secretary",["northern ireland"]],
+ ["Scotland Secretary",["scottish secretary","scotland"]],
+ ["Wales Secretary",["welsh secretary","wales"]],
+ ["Justice",["justice secretary","lord chancellor","justice"]],
+ ["Attorney General",["attorney general","attorney"]],
+ ["Environment, Food and Rural Affairs",["environment","rural affairs","farming","defra"]],
+ ["Science, Innovation and Technology",["science","technology","innovation"]],
+ ["Culture, Media and Sport",["culture","media","sport"]],
+ ["Business and Trade",["business","trade"]],
+ ["Work and Pensions",["work and pensions","pensions"]],
+ ["Transport",["transport"]],
+ ["Women and Equalities",["women and equalities","equalities","women"]]
+];
+function roleAliases(){
+  const a=[];ROLE_AL.forEach(([r,l])=>l.forEach(x=>a.push([x,r])));
+  croles.forEach(c=>{const f=fold(c.name);if(f)a.push([f,"custom:"+c.id])});
+  return a.sort((x,y)=>y[0].length-x[0].length);
+}
+const FILL=/\b(put|add|make|set|choose|select|appoint|assign|as|for|to be|to|in|at|is|should be|the|secretary of state|secretary|minister|please|my|a|of|state|mp|member of parliament|want|i|would|like|give|me|him|her|them|and|charge)\b/g;
+function parseSpeech(t){
+  let s=" "+fold(t)+" ",role=null;
+  for(const [a,r] of roleAliases()){const i=s.indexOf(" "+a+" ");if(i>=0){role=r;s=s.slice(0,i)+" "+s.slice(i+a.length+1);break}}
+  s=s.replace(FILL," ").replace(/\s+/g," ").trim();
+  return{role,name:s};
+}
+// Who held or shadowed each brief in 2019-24 (matched against the loaded members; anyone not found is simply skipped)
+const KNOWN={
+"Prime Minister":["Boris Johnson","Liz Truss|Elizabeth Truss","Rishi Sunak","Keir Starmer"],
+"First Secretary":["Dominic Raab","Oliver Dowden","Therese Coffey","Angela Rayner"],
+"Chancellor of the Exchequer":["Rishi Sunak","Sajid Javid","Nadhim Zahawi","Kwasi Kwarteng","Jeremy Hunt","Rachel Reeves"],
+"Foreign Secretary":["Dominic Raab","Liz Truss|Elizabeth Truss","James Cleverly","Cameron Chipping Norton","David Lammy"],
+"Home Secretary":["Priti Patel","Suella Braverman","Grant Shapps","James Cleverly","Yvette Cooper"],
+"Defence":["Ben Wallace","Grant Shapps","John Healey"],
+"Health and Social Care":["Matt Hancock|Matthew Hancock","Sajid Javid","Steve Barclay|Stephen Barclay","Therese Coffey","Victoria Atkins","Wes Streeting|Wesley Streeting"],
+"Education":["Gavin Williamson","Nadhim Zahawi","James Cleverly","Kit Malthouse|Christopher Malthouse","Gillian Keegan","Bridget Phillipson"],
+"Justice":["Robert Buckland|Bob Buckland","Dominic Raab","Brandon Lewis","Alex Chalk","Shabana Mahmood"],
+"Business and Trade":["Kemi Badenoch","Alok Sharma","Kwasi Kwarteng","Jacob Rees-Mogg","Grant Shapps","Jonathan Reynolds","Anne-Marie Trevelyan"],
+"Energy Security and Net Zero":["Grant Shapps","Claire Coutinho","Ed Miliband|Edward Miliband"],
+"Levelling Up, Housing and Communities":["Michael Gove","Robert Jenrick","Greg Clark","Simon Clarke","Angela Rayner"],
+"Work and Pensions":["Therese Coffey","Chloe Smith","Mel Stride|Melvyn Stride","Liz Kendall|Elizabeth Kendall"],
+"Transport":["Grant Shapps","Anne-Marie Trevelyan","Mark Harper","Louise Haigh"],
+"Environment, Food and Rural Affairs":["Theresa Villiers","George Eustice","Ranil Jayawardena","Therese Coffey","Steve Barclay|Stephen Barclay","Steve Reed|Stephen Reed"],
+"Culture, Media and Sport":["Oliver Dowden","Nadine Dorries","Michelle Donelan","Lucy Frazer","Lisa Nandy"],
+"Science, Innovation and Technology":["Michelle Donelan","Peter Kyle"],
+"Northern Ireland Secretary":["Julian Smith","Brandon Lewis","Shailesh Vara","Chris Heaton-Harris|Christopher Heaton-Harris","Hilary Benn"],
+"Scotland Secretary":["Alister Jack","Ian Murray"],
+"Wales Secretary":["Simon Hart","Robert Buckland|Bob Buckland","David TC Davies|David Davies","Jo Stevens"],
+"Attorney General":["Geoffrey Cox","Suella Braverman","Michael Ellis","Victoria Prentis"],
+"Chancellor of the Duchy of Lancaster":["Michael Gove","Steve Barclay|Stephen Barclay","Oliver Dowden","Pat McFadden|Patrick McFadden"],
+"Chief Secretary to the Treasury":["Rishi Sunak","Steve Barclay|Stephen Barclay","Simon Clarke","Chris Philp|Christopher Philp","Laura Trott","Darren Jones"],
+"Leader of the House of Commons":["Jacob Rees-Mogg","Mark Spencer","Penny Mordaunt","Lucy Powell"],
+"Leader of the House of Lords":["Evans Bowes Park","Smith Basildon"],
+"Chief Whip":["Mark Spencer","Wendy Morton","Simon Hart","Alan Campbell"],
+"Women and Equalities":["Liz Truss|Elizabeth Truss","Kemi Badenoch","Bridget Phillipson","Anneliese Dodds"],
+"Minister without Portfolio":["Oliver Dowden","Nadhim Zahawi","Jake Berry","Greg Hands","Richard Holden"]
+};
+const kCache=new Map();
+function resolveKnown(role){
+  const key=role+"|"+people[1].length+"|"+people[2].length;if(kCache.has(key))return kCache.get(key);
+  const all=people[1].concat(people[2]),out=[];
+  (KNOWN[role]||[]).forEach(entry=>{
+    for(const alt of entry.split("|")){
+      const kt=toks(alt);if(!kt.length)continue;
+      const hit=all.find(m=>{const nt=toksOf(m);return kt.every(t=>nt.includes(t))&&nt.length<=kt.length+2});
+      if(hit){if(!out.includes(hit))out.push(hit);break}
+    }
+  });
+  kCache.set(key,out);return out;
+}
+function rankFor(role){
+  const used=new Set(Object.values(cabinet).map(m=>m.id)),pm=cabinet["Prime Minister"];
+  let pp=pm&&role!=="Prime Minister"?pm.party:null;
+  if(!pp&&role!=="Prime Minister"){const c={};Object.values(cabinet).forEach(m=>c[m.party]=(c[m.party]||0)+1);pp=Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||null}
+  const out=[],ids=new Set();
+  const add=(m,why)=>{if(!m||used.has(m.id)||ids.has(m.id))return;ids.add(m.id);out.push({m,why})};
+  const hits=resolveKnown(role),pref=pp?hits.filter(m=>m.party===pp).concat(hits.filter(m=>m.party!==pp)):hits;
+  pref.forEach(m=>add(m,"Known for this brief"));
+  const lords=role==="Leader of the House of Lords",yr=new Date().getFullYear();
+  const sc=m=>(pp&&m.party===pp?30:0)+Math.min(30,yr-(m.since||yr));
+  people[lords?2:1].filter(m=>!m.secret&&!used.has(m.id)).sort((a,b)=>sc(b)-sc(a)||a.sort.localeCompare(b.sort)).slice(0,48)
+    .forEach(m=>add(m,pp&&m.party===pp?(pm&&pm.party===pp?"Same party as your PM":"Same party as your cabinet"):m.since&&yr-m.since>=15?"Long-serving ("+m.since+")":"Experienced member"));
+  return out;
+}
+
+// ===== Post picker sheet =====
+const MOBQ=matchMedia("(max-width:760px),(pointer:coarse)"),isMob=()=>MOBQ.matches;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let pickRole=null,pickPage=0,swapFrom=null,undoSnap=null,voiceRes=null,rec=null,vListening=false,vInterim="",vNote="",recentList=[],pqTimer;
+function snap(){try{undoSnap=JSON.stringify({c:cabinet,h:hist})}catch(e){undoSnap=null}}
+function undo(){
+  if(!undoSnap)return;
+  try{const s=JSON.parse(undoSnap);cabinet=s.c||{};hist=s.h||[];undoSnap=null;
+    store.set("cabinet-2019-v1",cabinet);store.set("cabinet-hist-2019-v1",hist);
+    Object.values(cabinet).forEach(m=>byId[m.id]=m);
+    active=ROLES.find(r=>!cabinet[r])||null;renderBoard();if(pickRole)renderPick();toast("Undone")}catch(e){}
+}
+function doSwap(a,b){
+  if(a===b){endSwap();return}
+  snap();const x=cabinet[a],y=cabinet[b];
+  if(y)cabinet[a]=y;else delete cabinet[a];
+  if(x)cabinet[b]=x;else delete cabinet[b];
+  store.set("cabinet-2019-v1",cabinet);endSwap();active=b;renderBoard();toast("Swapped "+label(a)+" and "+label(b),"Undo");
+}
+function endSwap(){swapFrom=null;$("swapbar").classList.remove("on")}
+function inRoles(m){return ROLES.concat(CK()).filter(r=>cabinet[r]&&cabinet[r].id===m.id)}
+function prow(m,why,dim){
+  return `<button type="button" class="prow${dim?" dim":""}" data-id="${m.id}" style="--c:${esc(m.colour)}"><img loading="lazy" decoding="async" alt="" src="${esc(thumb(m.id))}"><span class="pt"><b>${esc(m.name)}</b><i>${esc(m.party)} · ${m.house===2?"Lords":"Commons"}${m.seat?" · "+esc(m.seat):""}</i>${why?`<em>${esc(why)}</em>`:""}</span><span class="padd">Add</span></button>`;
+}
+function voiceHTML(){
+  if(vListening)return `<div class="vbox on"><span class="pulse"></span><span>Listening… say a name, or “Rishi Sunak as Chancellor”${vInterim?`<br><em>${esc(vInterim)}</em>`:""}</span></div>`;
+  if(vNote)return `<div class="vbox">${esc(vNote)}</div>`;
+  if(voiceRes)return `<div class="vbox">Heard “${esc(voiceRes.heard)}”${voiceRes.role?` · for ${esc(label(voiceRes.role))}`:""} <button class="btn" data-a="again">Try again</button></div>`;
+  return SR?"":'<div class="vbox">Voice buttons aren’t supported in this browser. Use the microphone key on your keyboard to dictate a name instead.</div>';
+}
+function renderPick(){
+  if(!pickRole)return;
+  const r=pickRole,cur=cabinet[r],n=ROLES.filter(x=>cabinet[x]).length;
+  $("ptitle").textContent=label(r);$("psub").textContent=`Choosing for · ${n}/${ROLES.length} filled`;
+  $("pcur").innerHTML=cur?`<div class="pcur"><img alt="" src="${esc(thumb(cur.id))}"><span><b>${esc(cur.name)}</b><i>${esc(cur.party)} · in this post now</i></span><button class="btn" data-a="swap">Swap</button><button class="btn" data-a="rm">Remove</button></div>`:`<div class="pcur empty"><span>This post is empty. Pick someone below.</span></div>`;
+  const ids=new Set(Object.values(cabinet).map(m=>m.id)),seen=new Set();recentList=[];
+  for(let i=hist.length-1;i>=0&&recentList.length<6;i--){const m=hist[i].m;if(m&&!ids.has(m.id)&&!seen.has(m.id)){seen.add(m.id);recentList.push(m)}}
+  $("precent").innerHTML=recentList.length?recentList.map((m,i)=>`<button class="btn" data-i="${i}">${esc(m.name)}</button>`).join(""):"";
+  $("precent").hidden=!recentList.length;
+  $("pvoice").innerHTML=voiceHTML();$("pmic").classList.toggle("on",vListening);
+  const q=$("pq").value.trim(),L=$("plist");
+  if(!people[1].length){$("plabel").textContent="";L.innerHTML='<p class="pnote">Members are still loading from parliament.uk…</p>';return}
+  let items=null,label2="";
+  if(q){
+    const res=findMembers(q,8);label2=`Matches for “${q}”`;
+    L.innerHTML=res.length?res.map(x=>{const ir=inRoles(x.m);return prow(x.m,ir.length?"Already in: "+ir.map(short).join(", "):"",ir.length)}).join(""):'<p class="pnote">No one matched. Try just the surname, or the constituency.</p>';
+  }else if(voiceRes&&voiceRes.items){
+    label2="Did you mean…";
+    L.innerHTML=voiceRes.items.length?voiceRes.items.map(x=>{const ir=inRoles(x.m);return prow(x.m,ir.length?"Already in: "+ir.map(short).join(", "):"",ir.length)}).join(""):'<p class="pnote">Nobody sounded like a match. Try again, or type the name.</p>';
+  }else{
+    const rank=rankFor(r),pages=Math.max(1,Math.ceil(rank.length/6));
+    if(pickPage>=pages)pickPage=0;
+    items=rank.slice(pickPage*6,pickPage*6+6);
+    label2=`Suggested for this post · ${pickPage+1} of ${pages}`;
+    L.innerHTML=items.length?items.map(x=>prow(x.m,x.why)).join(""):'<p class="pnote">No suggestions left. Try searching.</p>';
+  }
+  $("plabel").textContent=label2;
+  $("pmore").hidden=!!q;
+}
+function openPick(role,o){
+  if(inPresent())return;
+  o=o||{};pickRole=role;pickPage=0;voiceRes=null;vNote="";vInterim="";$("pq").value="";
+  document.body.classList.add("pickopen");menuOpen(false);renderPick();$("plist").scrollTop=0;
+  if(o.voice)startVoice();
+}
+function closePick(){stopVoice();vNote="";voiceRes=null;document.body.classList.remove("pickopen");pickRole=null}
+function choose(m){
+  const r=pickRole;if(!r||!m)return;
+  const wasEmpty=!cabinet[r];assign(r,m);
+  if(wasEmpty&&!isC(r)&&active){pickRole=active;pickPage=0;voiceRes=null;vNote="";$("pq").value="";renderPick();$("plist").scrollTop=0;$("pick").querySelector(".pbody").scrollTop=0}
+  else closePick();
+}
+// voice
+function stopVoice(){const r=rec;rec=null;vListening=false;vInterim="";try{r&&r.abort()}catch(e){}}
+function startVoice(){
+  if(!SR){vNote="Voice isn’t supported in this browser. Use the microphone key on your keyboard instead.";renderPick();return}
+  stopVoice();vNote="";voiceRes=null;
+  let r;try{r=new SR()}catch(e){vNote="Couldn’t start the microphone.";renderPick();return}
+  rec=r;r.lang="en-GB";r.interimResults=true;r.maxAlternatives=3;r.continuous=false;
+  let final=null,err="";
+  r.onstart=()=>{if(rec!==r)return;vListening=true;vInterim="";renderPick()};
+  r.onresult=e=>{
+    if(rec!==r)return;
+    const res=e.results[e.results.length-1];
+    if(res.isFinal){final=[];for(let i=0;i<res.length;i++){const t=(res[i].transcript||"").trim();if(t)final.push(t)}}
+    else{vInterim=res[0]?res[0].transcript:"";const v=$("pvoice");if(v)v.innerHTML=voiceHTML()}
+  };
+  r.onerror=e=>{
+    err=e.error||"error";if(rec!==r||err==="aborted")return;
+    vNote=err==="not-allowed"||err==="service-not-allowed"?"The microphone is blocked. Allow it in your browser’s site settings (voice works best when the page is opened over https), or use your keyboard’s mic key."
+      :err==="no-speech"?"I didn’t hear anything. Tap the mic and try again."
+      :err==="network"?"Voice needs an internet connection."
+      :err==="audio-capture"?"No microphone was found.":"Voice didn’t work this time. You can type the name instead.";
+  };
+  r.onend=()=>{
+    if(rec!==r)return;rec=null;vListening=false;vInterim="";
+    if(final&&final.length)handleSpeech(final);
+    else{if(!vNote&&!err)vNote="Didn’t catch that. Tap the mic and try again.";renderPick()}
+  };
+  try{r.start()}catch(e){rec=null;vNote="Couldn’t start the microphone.";renderPick()}
+}
+function handleSpeech(alts){
+  const parsed=alts.map(parseSpeech),first=parsed[0];
+  if(first.role&&first.role!==pickRole){pickRole=first.role;pickPage=0}
+  const seen=new Map();
+  parsed.forEach(p=>{if(p.name)findMembers(p.name,6).forEach(x=>{const o=seen.get(x.m.id);if(!o||o.score<x.score)seen.set(x.m.id,x)})});
+  const any=parsed.some(p=>p.name);
+  voiceRes={heard:alts[0],role:first.role,items:any?[...seen.values()].sort((a,b)=>b.score-a.score).slice(0,6):null};
+  $("pq").value="";renderPick();$("pick").querySelector(".pbody").scrollTop=0;
+}
+$("pmic").onclick=()=>{vListening?(stopVoice(),renderPick()):startVoice()};
+$("micbtn").onclick=()=>{const r=active||ROLES.find(x=>!cabinet[x])||ROLES[0];openPick(r,{voice:true})};
+if(SR)$("micbtn").hidden=false;else $("pmic").hidden=true;
+$("pq").addEventListener("input",()=>{clearTimeout(pqTimer);voiceRes=null;vNote="";pqTimer=setTimeout(renderPick,LOW?300:150)});
+$("plist").addEventListener("click",e=>{const r=e.target.closest(".prow");if(r)choose(byId[r.dataset.id])});
+$("precent").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(b)choose(recentList[+b.dataset.i])});
+$("pvoice").addEventListener("click",e=>{if(e.target.closest("[data-a=again]"))startVoice()});
+$("pcur").addEventListener("click",e=>{
+  const a=e.target.closest("[data-a]");if(!a||!pickRole)return;const r=pickRole;
+  if(a.dataset.a==="rm"){const nm=cabinet[r]&&cabinet[r].name;snap();leave(r);store.set("cabinet-2019-v1",cabinet);active=r;renderBoard();renderPick();toast("Removed "+nm,"Undo")}
+  else if(a.dataset.a==="swap"){swapFrom=r;closePick();$("swaptxt").textContent="Swapping "+label(r)+": tap the other post";$("swapbar").classList.add("on")}
+});
+$("pmore").onclick=()=>{pickPage++;voiceRes=null;$("pq").value="";renderPick();$("pick").querySelector(".pbody").scrollTop=0};
+$("psur").onclick=()=>{const r=pickRole;if(!r)return;const c=rankFor(r).slice(0,30);if(c.length)choose(c[Math.floor(Math.random()*c.length)].m)};
+$("pbrowse").onclick=()=>{const r=pickRole;closePick();if(r)active=r;setList(true);boardH(0);renderBoard();$("list").scrollTop=0};
+$("pclose").onclick=closePick;$("psc").onclick=closePick;
+$("swapcancel").onclick=endSwap;
+(function(){const P=$("pick"),g=P.querySelector(".pgrab");let y0=0,dy=0,on=false;
+  g.addEventListener("touchstart",e=>{on=true;y0=e.touches[0].clientY;dy=0},{passive:true});
+  g.addEventListener("touchmove",e=>{if(!on)return;dy=Math.max(0,e.touches[0].clientY-y0);P.style.transition="none";P.style.transform=`translateY(${dy}px)`},{passive:true});
+  const end=()=>{if(!on)return;on=false;P.style.transition="";P.style.transform="";if(dy>90)closePick()};
+  g.addEventListener("touchend",end);g.addEventListener("touchcancel",end);
+})();
+
+// Sidebar menu
+function menuOpen(o){document.body.classList.toggle("menuopen",o);$("menubtn").setAttribute("aria-expanded",o)}
+$("menubtn").onclick=()=>menuOpen(!document.body.classList.contains("menuopen"));
+$("mclose").onclick=$("scrim").onclick=()=>menuOpen(false);
+["statbtn","parbtn","bbcbtn","rolebtn","custbtn","present","randcab"].forEach(id=>$(id).addEventListener("click",()=>menuOpen(false)));
+$("backedit").onclick=()=>togglePresent(false);
+// Start
+Object.values(cabinet).forEach(m=>{fixParty(m);byId[m.id]=m;if(!m.appointed)m.appointed=today();if(!m.at)m.at=Date.parse(m.appointed+"T09:00:00")});hist.forEach(h=>fixParty(h.m));store.set("cabinet-2019-v1",cabinet);store.set("cabinet-hist-2019-v1",hist);
+customs.forEach(m=>byId[m.id]=m);layoutPanels();setZoom(zoom);setMsz(msz);
+active=ROLES.find(r=>!cabinet[r])||null;
+renderBoard();
+loadHouse(1);
+</script>
+</body>
+</html>
